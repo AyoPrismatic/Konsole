@@ -340,7 +340,7 @@ test("bug/results-belong-to-their-command", function()
 	c:destroy()
 end)
 
-known("bug/scrolling-goes-on-from-where-it-is", "from the old target", function()
+test("bug/scrolling-goes-on-from-where-it-is", function()
 	local Konsole, playerGui = client()
 	local c = controller(Konsole, playerGui)
 	local Scroll = H.require(H.services.ReplicatedStorage:GetChildren()[#H.services.ReplicatedStorage:GetChildren()].core.ui.motion.math.scroll)

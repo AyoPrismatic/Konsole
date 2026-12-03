@@ -70,6 +70,7 @@ function Scroll.wheel(frame: ScrollingFrame, delta: number, maximum: number): (T
 	tween.Completed:Connect(function()
 		if states[frame] == state and state.tween == tween then
 			state.tween = nil
+			states[frame] = nil
 		end
 	end)
 
