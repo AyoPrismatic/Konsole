@@ -1,0 +1,30 @@
+{
+	"passed": 9,
+	"failed": 0,
+	"known_failures": 14,
+	"tests": [
+		{"id": "arguments/tokenize", "status": "pass"},
+		{"id": "arguments/parse", "status": "pass"},
+		{"id": "arguments/players", "status": "pass"},
+		{"id": "ranks", "status": "pass"},
+		{"id": "server/commands", "status": "pass"},
+		{"id": "result-and-formatter", "status": "pass"},
+		{"id": "window/show-hide-toggle", "status": "pass"},
+		{"id": "window/submit-and-history", "status": "pass"},
+		{"id": "window/suggestions", "status": "pass"},
+		{"id": "bug/exact-player-names", "status": "known_failure", "note": "the first match wins"},
+		{"id": "bug/quotes-survive", "status": "known_failure", "note": "cut"},
+		{"id": "bug/watchers-of-destroyed-clients", "status": "known_failure", "note": "kept"},
+		{"id": "bug/two-clients", "status": "known_failure", "note": "share a window"},
+		{"id": "bug/mouse-driver-switch", "status": "known_failure", "note": "restored by the new driver"},
+		{"id": "bug/results-belong-to-their-command", "status": "known_failure", "note": "in the order they arrive"},
+		{"id": "bug/scrolling-goes-on-from-where-it-is", "status": "known_failure", "note": "from the old target"},
+		{"id": "bug/redefined-ranks", "status": "known_failure", "note": "old names stay"},
+		{"id": "bug/host-twice", "status": "known_failure", "note": "answers twice"},
+		{"id": "bug/bad-requests", "status": "known_failure", "note": "parsed"},
+		{"id": "bug/resolver-that-throws", "status": "known_failure", "note": "falls back to the defaults"},
+		{"id": "bug/a-late-host", "status": "known_failure", "note": "never found"},
+		{"id": "bug/false-in-tables", "status": "known_failure", "note": "empty"},
+		{"id": "bug/old-chat-binding", "status": "known_failure", "note": "unbinds the new one"}
+	]
+}
