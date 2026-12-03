@@ -40,6 +40,7 @@ local Dispatch = {
 local MAX_REQUEST_LENGTH = 8192
 
 local cooldowns: { [string]: { [string]: number } } = {}
+local nextSweep = 0
 local implementations: { [string]: Run } = {}
 
 local requestedAt: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
@@ -104,6 +105,18 @@ local function checkCooldown(kommand: Command, entity: any): Outcome?
 	if not bucket then
 		bucket = {}
 		cooldowns[kommand.name] = bucket
+	end
+
+	if now > nextSweep then
+		nextSweep = now + 60
+
+		for _, deadlines in cooldowns do
+			for caller, deadline in deadlines do
+				if deadline <= now then
+					deadlines[caller] = nil
+				end
+			end
+		end
 	end
 
 	bucket[key] = now + kommand.cooldown
