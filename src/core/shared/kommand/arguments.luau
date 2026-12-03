@@ -90,14 +90,20 @@ function Arguments.tokenize(text: string?): { string }
 
 		if char == '"' or char == "'" then
 			local closing = string.find(source, char, nextStart + 1, true)
+			local doubled = false
 
 			-- two of them are one in the text
-			while closing and string.sub(source, closing + 1, closing + 1) == char do
+			while closing and string.byte(source, closing + 1) == string.byte(char) do
 				closing = string.find(source, char, closing + 2, true)
+				doubled = true
 			end
 
 			local last = if closing then closing - 1 else #source
-			local value = string.gsub(string.sub(source, nextStart + 1, last), char .. char, char)
+			local value = string.sub(source, nextStart + 1, last)
+
+			if doubled then
+				value = string.gsub(value, char .. char, char)
+			end
 
 			table.insert(tokens, value)
 			cursor = last + 2
