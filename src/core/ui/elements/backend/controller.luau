@@ -344,13 +344,13 @@ function Controller.show(self: Controller): ()
 			return
 		end
 
-		session:appendPending(text, channel)
+		local pending = session:appendPending(text, channel)
 
 		task.spawn(function()
 			local result = self:invoke(text)
 
 			if self.session == session then
-				session:appendResult(result, channel)
+				session:appendResult(result, channel, pending)
 			end
 		end)
 	end)

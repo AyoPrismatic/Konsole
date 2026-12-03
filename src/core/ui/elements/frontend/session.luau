@@ -616,7 +616,7 @@ local function baseState(config)
 	}
 end
 
-local function append(self, channel, item)
+local function append(self, channel, item, after)
 	channel = ch(channel)
 
 	if channel == 2 then
@@ -634,7 +634,7 @@ local function append(self, channel, item)
 
 	self.autoScroll[channel] = true
 
-	History.append(channel == 2 and self.secondHistory or self.history, item)
+	History.append(channel == 2 and self.secondHistory or self.history, item, after)
 
 	self:markHistoryDirty(channel)
 
@@ -1309,19 +1309,24 @@ function Session:restoreSnapshot(data)
 end
 
 function Session:appendPending(text, channel)
-	append(self, channel, {
+	local item = {
 		text = tostring(text or ""),
 		kind = "cmd",
-	})
+	}
+
+	append(self, channel, item)
+
+	return item
 end
 
-function Session:appendResult(result, channel)
+-- pending: what appendPending returned for the command
+function Session:appendResult(result, channel, pending)
 	append(self, channel, {
 		wide = type(result) == "table" and result.width == "wide",
 
 		kind = History.resultKind(result),
 		text = History.resultText(result),
-	})
+	}, pending)
 end
 
 function Session:destroy()

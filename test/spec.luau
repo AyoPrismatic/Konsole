@@ -327,7 +327,7 @@ test("bug/mouse-driver-switch", function()
 	c:destroy()
 end)
 
-known("bug/results-belong-to-their-command", "in the order they arrive", function()
+test("bug/results-belong-to-their-command", function()
 	local Konsole, playerGui = client()
 	local c = controller(Konsole, playerGui, function(text)
 		task.wait(tonumber(text))

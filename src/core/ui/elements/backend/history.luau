@@ -141,8 +141,11 @@ function History.chunkText(lines: { DisplayLine }, first: number, last: number):
 	return table.concat(output, "\n")
 end
 
-function History.append(items: { HistoryItem }, item: HistoryItem): ()
-	table.insert(items, item)
+--- Adds an item at the end, or below another one
+function History.append(items: { HistoryItem }, item: HistoryItem, after: HistoryItem?): ()
+	local index = after and table.find(items, after)
+
+	table.insert(items, if index then index + 1 else #items + 1, item)
 end
 
 return table.freeze(History)
