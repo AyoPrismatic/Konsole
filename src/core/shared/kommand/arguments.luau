@@ -44,13 +44,19 @@ local function findPlayers(token: string?, caller: Caller): { Player }
 		return others
 	end
 
+	local displays: { Player } = {}
 	local matches: { Player } = {}
 	for _, player in Imports.Players:GetPlayers() do
 		local name = string.lower(player.Name)
 		local display = string.lower(player.DisplayName)
 
-		if name == query or display == query then
+		-- user names are unique, display names are not
+		if name == query then
 			return { player }
+		end
+
+		if display == query then
+			table.insert(displays, player)
 		end
 
 		if string.sub(name, 1, #query) == query or string.sub(display, 1, #query) == query then
@@ -58,7 +64,7 @@ local function findPlayers(token: string?, caller: Caller): { Player }
 		end
 	end
 
-	return matches
+	return if #displays > 0 then displays else matches
 end
 
 local function asString(token: string, _caller: Caller): (boolean, any)

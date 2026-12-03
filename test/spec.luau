@@ -234,7 +234,7 @@ end)
 
 -- Bugs ------------------------------------------------------------------------------------------------------
 
-known("bug/exact-player-names", "the first match wins", function()
+test("bug/exact-player-names", function()
 	local A = load(true).Arguments
 	local first, real = player("Zoe", 31, "Max"), player("Max", 32, "Somebody")
 	local twin, other = player("TwinA", 33, "Twin"), player("TwinB", 34, "twin")

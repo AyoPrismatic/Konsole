@@ -120,6 +120,7 @@ return function(is_server, src)
 	H.env.server, H.env.client, H.env.studio = is_server, not is_server, false
 	if not is_server then
 		H.localPlayer = H.services.Players:FindFirstChild("Me") or H.player("Me")
+		H.localPlayer.DisplayName = "Me"
 		H.services.Players.LocalPlayer = H.localPlayer
 		if not H.localPlayer:FindFirstChild("PlayerGui") then
 			H.instance("PlayerGui", "PlayerGui", H.localPlayer)
