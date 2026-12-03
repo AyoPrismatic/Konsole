@@ -438,7 +438,7 @@ test("bug/a-late-host", function()
 	eq(Konsole.Kommand.find("late") ~= nil, true)
 end)
 
-known("bug/false-in-tables", "empty", function()
+test("bug/false-in-tables", function()
 	local Konsole, playerGui = client()
 	local c = controller(Konsole, playerGui, function()
 		return { ok = true, kind = "table", columns = { "Name", "On" }, rows = { { Name = "x", On = false, on = "other" } } }

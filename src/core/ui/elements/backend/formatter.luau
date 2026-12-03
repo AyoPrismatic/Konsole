@@ -29,11 +29,17 @@ local function cell(row: { [string]: any }?, column: string): string
 		return ""
 	end
 
-	return tostring(row[column] or row[string.lower(column)] or "")
+	local value = row[column]
+
+	if value == nil then
+		value = row[string.lower(column)]
+	end
+
+	return if value == nil then "" else tostring(value)
 end
 
 local function padRight(value: any, width: number): string
-	local text = tostring(value or "")
+	local text = tostring(value)
 	local missing = math.max(0, width - visibleLength(text))
 
 	if missing == 0 then
