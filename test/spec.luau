@@ -424,7 +424,7 @@ test("bug/resolver-that-throws", function()
 	table.clear(H.scheduler.warnings)
 end)
 
-known("bug/a-late-host", "never found", function()
+test("bug/a-late-host", function()
 	local old = H.services.ReplicatedStorage:FindFirstChild("KonsoleDefinitions")
 	if old then
 		old:Destroy()

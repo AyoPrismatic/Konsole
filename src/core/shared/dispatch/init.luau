@@ -366,11 +366,11 @@ end
 ]]
 if Imports.RunService:IsClient() then
 	task.spawn(function()
-		local bridge = ensureDefinitionsRemote()
+		local bridge
 
-		if not bridge then
-			return
-		end
+		repeat
+			bridge = ensureDefinitionsRemote()
+		until bridge
 
 		bridge.OnClientEvent:Connect(function(list: any)
 			if type(list) ~= "table" then

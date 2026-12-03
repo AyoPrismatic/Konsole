@@ -1,7 +1,7 @@
 {
-	"passed": 20,
+	"passed": 21,
 	"failed": 0,
-	"known_failures": 3,
+	"known_failures": 2,
 	"tests": [
 		{"id": "arguments/tokenize", "status": "pass"},
 		{"id": "arguments/parse", "status": "pass"},
@@ -23,7 +23,7 @@
 		{"id": "bug/host-twice", "status": "pass"},
 		{"id": "bug/bad-requests", "status": "pass"},
 		{"id": "bug/resolver-that-throws", "status": "pass"},
-		{"id": "bug/a-late-host", "status": "known_failure", "note": "never found"},
+		{"id": "bug/a-late-host", "status": "pass"},
 		{"id": "bug/false-in-tables", "status": "known_failure", "note": "empty"},
 		{"id": "bug/old-chat-binding", "status": "known_failure", "note": "unbinds the new one"}
 	]
