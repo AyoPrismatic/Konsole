@@ -9,8 +9,6 @@
 local Imports = {
 	Unban = require("@self/100/unban"),
 	Bring = require("@self/50/bring"),
-	Ranks = require("@self/10/ranks"),
-
 	Clear = require("@self/10/clear"),
 	Close = require("@self/10/close"),
 	Server = require("@self/server"),
@@ -35,8 +33,6 @@ local Cmds = {
 
 		Imports.Unban,
 		Imports.Bring,
-		Imports.Ranks,
-
 		Imports.Kill,
 		Imports.Cmds,
 		Imports.Kick,
