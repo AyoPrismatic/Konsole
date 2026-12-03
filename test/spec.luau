@@ -369,16 +369,19 @@ test("bug/redefined-ranks", function()
 	eq(R.resolve("architect"), 61)
 end)
 
-known("bug/host-twice", "answers twice", function()
+test("bug/host-twice", function()
 	local Konsole = load(true)
 	local guest = player("Guest", 41)
+	local old = H.services.ReplicatedStorage:FindFirstChild("KonsoleDefinitions") -- of another test
+	if old then
+		old:Destroy()
+	end
 	Konsole.host()
 	Konsole.host({ extra = function()
 		return "x"
 	end })
 	local event = H.services.ReplicatedStorage.KonsoleDefinitions
 	local sent = 0
-	local old = event.FireClient
 	H.data[event].methods = H.data[event].methods or {}
 	H.data[event].methods.FireClient = function()
 		sent += 1
@@ -395,11 +398,10 @@ known("bug/host-twice", "answers twice", function()
 	task.wait()
 	eq(sent, 101, "one update for all")
 	H.data[event].methods.FireClient, H.data[event].methods.FireAllClients = nil, nil
-	local _ = old
 	guest:Destroy()
 end)
 
-known("bug/bad-requests", "parsed", function()
+test("bug/bad-requests", function()
 	local Konsole = load(true)
 	local guest = player("Guest", 42)
 	local invoke = Konsole.host().OnServerInvoke
@@ -408,7 +410,7 @@ known("bug/bad-requests", "parsed", function()
 	guest:Destroy()
 end)
 
-known("bug/resolver-that-throws", "falls back to the defaults", function()
+test("bug/resolver-that-throws", function()
 	local Konsole = load(true)
 	Konsole.setRank(43, 100)
 	Konsole.bindRanks(function()

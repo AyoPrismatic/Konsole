@@ -37,8 +37,13 @@ local Dispatch = {
 	timeout = 8,
 }
 
+local MAX_REQUEST_LENGTH = 8192
+
 local cooldowns: { [string]: { [string]: number } } = {}
 local implementations: { [string]: Run } = {}
+
+local requestedAt: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+local definitionsHosted = false
 
 local definitionsRemote: RemoteEvent? = nil
 local remote: RemoteFunction? = nil
@@ -260,13 +265,35 @@ function Dispatch.host(serverImplementations: { [string]: Run }?)
 
 	local definitionsBridge = ensureDefinitionsRemote()
 
-	if definitionsBridge then
+	if definitionsBridge and not definitionsHosted then
+		definitionsHosted = true
+
 		definitionsBridge.OnServerEvent:Connect(function(player)
+			local now = os.clock()
+
+			if now - (requestedAt[player] or -math.huge) < 1 then
+				return
+			end
+
+			requestedAt[player] = now
+
 			definitionsBridge:FireClient(player, currentDefinitions())
 		end)
 
+		local updating = false
+
 		Imports.Kommand.watch(function()
-			definitionsBridge:FireAllClients(currentDefinitions())
+			if updating then
+				return
+			end
+
+			-- once for all commands that are defined now
+			updating = true
+
+			task.defer(function()
+				updating = false
+				definitionsBridge:FireAllClients(currentDefinitions())
+			end)
 		end)
 	end
 
@@ -287,6 +314,13 @@ end
 	@time June 9, 2026 7:41 PM
 ]]
 function Dispatch.execute(text: any, entity: any): any
+	if Imports.RunService:IsServer() and typeof(entity) == "Instance" then
+		-- from a client
+		if text ~= nil and (type(text) ~= "string" or #text > MAX_REQUEST_LENGTH) then
+			return fail("bad-request", "A command is a text of up to " .. MAX_REQUEST_LENGTH .. " characters.")
+		end
+	end
+
 	text = tostring(text or "")
 
 	local name, tokens = Imports.Arguments.split(text)

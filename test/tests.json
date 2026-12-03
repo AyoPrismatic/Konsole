@@ -1,7 +1,7 @@
 {
-	"passed": 17,
+	"passed": 20,
 	"failed": 0,
-	"known_failures": 6,
+	"known_failures": 3,
 	"tests": [
 		{"id": "arguments/tokenize", "status": "pass"},
 		{"id": "arguments/parse", "status": "pass"},
@@ -20,9 +20,9 @@
 		{"id": "bug/results-belong-to-their-command", "status": "pass"},
 		{"id": "bug/scrolling-goes-on-from-where-it-is", "status": "pass"},
 		{"id": "bug/redefined-ranks", "status": "pass"},
-		{"id": "bug/host-twice", "status": "known_failure", "note": "answers twice"},
-		{"id": "bug/bad-requests", "status": "known_failure", "note": "parsed"},
-		{"id": "bug/resolver-that-throws", "status": "known_failure", "note": "falls back to the defaults"},
+		{"id": "bug/host-twice", "status": "pass"},
+		{"id": "bug/bad-requests", "status": "pass"},
+		{"id": "bug/resolver-that-throws", "status": "pass"},
 		{"id": "bug/a-late-host", "status": "known_failure", "note": "never found"},
 		{"id": "bug/false-in-tables", "status": "known_failure", "note": "empty"},
 		{"id": "bug/old-chat-binding", "status": "known_failure", "note": "unbinds the new one"}

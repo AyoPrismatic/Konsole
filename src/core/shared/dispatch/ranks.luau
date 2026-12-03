@@ -144,7 +144,13 @@ function Ranks.get(entity: any): number
 	if resolver then
 		local succeeded, value = pcall(resolver, entity)
 
-		if succeeded and type(value) == "number" then
+		if not succeeded then
+			-- don't give out rights because of an error
+			warn(`Konsole: the rank resolver failed: {value}`)
+			return 0
+		end
+
+		if type(value) == "number" then
 			return value
 		end
 	end
