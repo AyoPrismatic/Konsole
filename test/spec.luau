@@ -449,7 +449,7 @@ test("bug/false-in-tables", function()
 	c:destroy()
 end)
 
-known("bug/old-chat-binding", "unbinds the new one", function()
+test("bug/old-chat-binding", function()
 	local Konsole = client()
 	local log = {}
 	local one = Konsole.Chat.bindKonsoleOpen(function()

@@ -1,7 +1,7 @@
 {
-	"passed": 22,
+	"passed": 23,
 	"failed": 0,
-	"known_failures": 1,
+	"known_failures": 0,
 	"tests": [
 		{"id": "arguments/tokenize", "status": "pass"},
 		{"id": "arguments/parse", "status": "pass"},
@@ -25,6 +25,6 @@
 		{"id": "bug/resolver-that-throws", "status": "pass"},
 		{"id": "bug/a-late-host", "status": "pass"},
 		{"id": "bug/false-in-tables", "status": "pass"},
-		{"id": "bug/old-chat-binding", "status": "known_failure", "note": "unbinds the new one"}
+		{"id": "bug/old-chat-binding", "status": "pass"}
 	]
 }

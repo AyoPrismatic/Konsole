@@ -71,11 +71,19 @@ function Chat.bindKonsoleOpen(callback: OpenCallback): Disconnect
 		return function() end
 	end
 
-	connection = command().Triggered:Connect(function(_originTextSource: TextSource, _unfilteredText: string)
+	local bound = command().Triggered:Connect(function(_originTextSource: TextSource, _unfilteredText: string)
 		callback()
 	end)
 
-	return Chat.unbindKonsoleOpen
+	connection = bound
+
+	return function()
+		bound:Disconnect()
+
+		if connection == bound then
+			connection = nil
+		end
+	end
 end
 
 return table.freeze(Chat)
