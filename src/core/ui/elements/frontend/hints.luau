@@ -13,6 +13,7 @@ local Imports = {
 	Arguments = require("../../../shared/kommand/arguments"),
 	Hint = require("../../motion/suggest/hint"),
 
+	Table = require("../../../shared/kommand/table"),
 	Text = require("../misc/text"),
 	View = require("../misc/view"),
 }
@@ -89,16 +90,6 @@ local function argLabel(arg, index)
 	local optional = arg.required == false or arg.default ~= nil
 
 	return optional and (name .. "?") or name, typeName
-end
-
-local function quoteIfNeeded(value)
-	local text = Imports.Text.trim(value)
-
-	if text ~= "" and string.find(text, "%s") then
-		return string.format("%q", text)
-	end
-
-	return text
 end
 
 local function fixedTokenArg(arg)
@@ -740,7 +731,7 @@ function Hints.attach(Session)
 			local value = Imports.Text.trim(chip.box.Text)
 
 			if value ~= "" then
-				table.insert(parts, quoteIfNeeded(value))
+				table.insert(parts, Imports.Table.quote(value))
 			end
 		end
 

@@ -251,7 +251,7 @@ test("bug/exact-player-names", function()
 	end
 end)
 
-known("bug/quotes-survive", "cut", function()
+test("bug/quotes-survive", function()
 	local Konsole = load(true)
 	Konsole.define({ name = "say", args = { { name = "text", suggestions = { 'a "b" c', "it's me", 'x "y', "plain" } } } })
 	local found = {}

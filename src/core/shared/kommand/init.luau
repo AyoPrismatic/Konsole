@@ -30,19 +30,6 @@ local function normalize(value: any): string
 	return string.lower(tostring(value or ""))
 end
 
-local function quoteIfNeeded(value: any): string
-	local text = tostring(value or "")
-	if text == "" then
-		return text
-	end
-
-	if string.find(text, "%s") then
-		return string.format("%q", text)
-	end
-
-	return text
-end
-
 local function notify()
 	for _, watcher in watchers do
 		task.spawn(watcher)
@@ -197,7 +184,7 @@ function Kommand.suggestions(): { string }
 			if type(argSuggestions) == "table" then
 				for _, name in names do
 					for _, suggestion in argSuggestions do
-						pushUnique(suggestions, seen, name .. " " .. quoteIfNeeded(suggestion))
+						pushUnique(suggestions, seen, name .. " " .. Imports.Table.quote(suggestion))
 					end
 				end
 			end

@@ -91,13 +91,16 @@ function Arguments.tokenize(text: string?): { string }
 		if char == '"' or char == "'" then
 			local closing = string.find(source, char, nextStart + 1, true)
 
-			if closing then
-				table.insert(tokens, string.sub(source, nextStart + 1, closing - 1))
-				cursor = closing + 1
-			else
-				table.insert(tokens, string.sub(source, nextStart + 1))
-				cursor = #source + 1
+			-- two of them are one in the text
+			while closing and string.sub(source, closing + 1, closing + 1) == char do
+				closing = string.find(source, char, closing + 2, true)
 			end
+
+			local last = if closing then closing - 1 else #source
+			local value = string.gsub(string.sub(source, nextStart + 1, last), char .. char, char)
+
+			table.insert(tokens, value)
+			cursor = last + 2
 		else
 			local wordEnd = string.find(source, "%s", nextStart) or (#source + 1)
 

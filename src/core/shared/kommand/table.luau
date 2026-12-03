@@ -19,6 +19,16 @@ function Table.callable(value: any): boolean
 	return type(meta) == "table" and type((meta :: any).__call) == "function"
 end
 
+--- Writes a value so that the tokenizer reads it as one
+function Table.quote(value: any): string
+	local text = tostring(value or "")
+	if string.find(text, "%s") or string.find(text, "^[\"']") then
+		return '"' .. string.gsub(text, '"', '""') .. '"'
+	end
+
+	return text
+end
+
 function Table.copyList<T>(items: { T }?): { T }
     local out: { T } = {}
     
