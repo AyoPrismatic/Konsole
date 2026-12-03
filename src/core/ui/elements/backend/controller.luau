@@ -40,6 +40,9 @@ export type Controller = Types.Controller
 local NewSession = (Imports.Session.new :: unknown) :: SessionConstructor
 local serial = 0
 
+-- the one whose window is open
+local shown: Controller? = nil
+
 local function keyList(keys: { Enum.KeyCode }?): { Enum.KeyCode }
 	local out: { Enum.KeyCode } = {}
 
@@ -231,12 +234,6 @@ function Controller.ensureGui(self: Controller): ScreenGui?
 		return nil
 	end
 
-	local existing = playerGui:FindFirstChild("Konsole")
-
-	if existing then
-		existing:Destroy()
-	end
-
 	local gui = Instance.new("ScreenGui")
 
 	gui.Parent = playerGui
@@ -299,11 +296,18 @@ function Controller.show(self: Controller): ()
 		return
 	end
 
+	-- gives back the chat and the mouse, too
+	if shown and shown ~= self then
+		shown:hide()
+	end
+
 	local gui = self:ensureGui()
 
 	if not gui then
 		return
 	end
+
+	shown = self
 
 	local savedSession = self.savedSession
 	local savedPosition = savedSession and savedSession.position or nil
@@ -375,6 +379,10 @@ function Controller.hide(self: Controller): ()
 	self.session = nil
 	self.open = false
 	self.gui = nil
+
+	if shown == self then
+		shown = nil
+	end
 
 	self:setChatSuppressed(false)
 	self:setMouseUnlocked(false)

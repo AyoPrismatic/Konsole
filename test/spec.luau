@@ -288,7 +288,7 @@ test("bug/watchers-of-destroyed-clients", function()
 	eq(count, 1)
 end)
 
-known("bug/two-clients", "share a window", function()
+test("bug/two-clients", function()
 	local Konsole, playerGui = client()
 	local unrelated = H.instance("Folder", "Konsole", playerGui)
 	local one = controller(Konsole, playerGui)
