@@ -306,7 +306,7 @@ test("bug/two-clients", function()
 	unrelated:Destroy()
 end)
 
-known("bug/mouse-driver-switch", "restored by the new driver", function()
+test("bug/mouse-driver-switch", function()
 	local Konsole, playerGui = client()
 	local c = controller(Konsole, playerGui)
 	local log = {}

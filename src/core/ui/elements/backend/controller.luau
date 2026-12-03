@@ -459,12 +459,12 @@ function Controller.setMouseUnlockDriver(
 	getFn: MouseUnlockGetter?,
 	setFn: MouseUnlockSetter?
 ): ()
+	self:setMouseUnlocked(false)
+
 	self.mouseUnlockGet = getFn
 	self.mouseUnlockSet = setFn
 
-	if self.open and self.activationUnlocksMouse then
-		self:setMouseUnlocked(false)
-
+	if self.open then
 		self:setMouseUnlocked(true)
 	end
 end
