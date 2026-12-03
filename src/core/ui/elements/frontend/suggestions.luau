@@ -221,7 +221,13 @@ function Suggestions.attach(Session)
 
 			local index = tonumber(string.match(child.Name, "^Sugg_(%d+)$")) or 0
             local selected = self.selectedSuggestion == index
-            
+
+			if child:GetAttribute("Selected") == selected then
+				continue
+			end
+
+			child:SetAttribute("Selected", selected)
+
             local label = child:FindFirstChild("Label")
             
 			if typeof(label) == "Instance" and label:IsA("TextLabel") then
@@ -304,7 +310,13 @@ function Suggestions.attach(Session)
         self.selectedSuggestion = 1
         self.suggestToken += 1
         
-        Imports.View.clearSuggestionConnections(self)
+		-- rows that are shown are used again
+		local rows = {}
+
+		if not showing then
+			Imports.View.clearSuggestionConnections(self)
+		end
+
         self:placeSuggestions()
 
 		suggList.CanvasPosition = Vector2.zero
@@ -312,7 +324,11 @@ function Suggestions.attach(Session)
         
 		for _, child in suggList:GetChildren() do
 			if child:IsA("TextButton") then
-				child:Destroy()
+				if showing and child.LayoutOrder <= count then
+					rows[child.LayoutOrder] = child
+				else
+					child:Destroy()
+				end
 			end
 		end
 
@@ -320,6 +336,15 @@ function Suggestions.attach(Session)
 
 		for index = 1, count do
 			local suggestion = list[index]
+			local row = rows[index]
+
+			if row then
+				row:SetAttribute("SuggestionText", suggestion)
+				row:SetAttribute("Selected", nil)
+
+				continue
+			end
+
 			local button = Imports.View.make("TextButton", {
                 LayoutOrder = index,
                 
@@ -364,7 +389,7 @@ function Suggestions.attach(Session)
                 self.suggestionConnections,
                 
 				button.Activated:Connect(function()
-					self:applySuggestion(suggestion)
+					self:applySuggestion(button:GetAttribute("SuggestionText"))
 				end)
 			)
 			table.insert(
