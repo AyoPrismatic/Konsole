@@ -357,7 +357,7 @@ test("bug/scrolling-goes-on-from-where-it-is", function()
 	c:destroy()
 end)
 
-known("bug/redefined-ranks", "old names stay", function()
+test("bug/redefined-ranks", function()
 	local R = load(true).Ranks
 	R.define(60, "builder", { "build" })
 	R.define(60, "architect")

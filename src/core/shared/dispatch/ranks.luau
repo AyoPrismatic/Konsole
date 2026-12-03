@@ -60,6 +60,14 @@ function Ranks.define(id: number, name: string, aliases: { string }?): Rank
 		table.insert(definition.aliases, normalize(alias))
 	end
 
+	if registry[id] then
+		for label, owner in labels do
+			if owner == id then
+				labels[label] = nil
+			end
+		end
+	end
+
 	labels[normalize(name)] = id
 	registry[id] = definition
 

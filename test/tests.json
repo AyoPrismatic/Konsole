@@ -1,7 +1,7 @@
 {
-	"passed": 16,
+	"passed": 17,
 	"failed": 0,
-	"known_failures": 7,
+	"known_failures": 6,
 	"tests": [
 		{"id": "arguments/tokenize", "status": "pass"},
 		{"id": "arguments/parse", "status": "pass"},
@@ -19,7 +19,7 @@
 		{"id": "bug/mouse-driver-switch", "status": "pass"},
 		{"id": "bug/results-belong-to-their-command", "status": "pass"},
 		{"id": "bug/scrolling-goes-on-from-where-it-is", "status": "pass"},
-		{"id": "bug/redefined-ranks", "status": "known_failure", "note": "old names stay"},
+		{"id": "bug/redefined-ranks", "status": "pass"},
 		{"id": "bug/host-twice", "status": "known_failure", "note": "answers twice"},
 		{"id": "bug/bad-requests", "status": "known_failure", "note": "parsed"},
 		{"id": "bug/resolver-that-throws", "status": "known_failure", "note": "falls back to the defaults"},
