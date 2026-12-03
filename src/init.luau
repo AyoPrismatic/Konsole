@@ -31,6 +31,7 @@ type Client = UITypes.Client
 
 --// locals
 local defaultClient: Client? = nil
+local stopWatching: (() -> ())? = nil
 local registered = false
 
 local function registerBuiltins(): ()
@@ -59,12 +60,25 @@ local function getDefaultClient(): Client
 	client:setSuggestions(Imports.Core.shared.kommand.suggestions())
 	client:setSchemas(Imports.Core.shared.kommand.schemas())
 
-	Imports.Core.shared.kommand.watch(function()
-		if defaultClient == client then
-			client:setSuggestions(Imports.Core.shared.kommand.suggestions())
+	local refreshing = false
 
-			client:setSchemas(Imports.Core.shared.kommand.schemas())
+	stopWatching = Imports.Core.shared.kommand.watch(function()
+		if refreshing then
+			return
 		end
+
+		-- once for all commands that are defined now
+		refreshing = true
+
+		task.defer(function()
+			refreshing = false
+
+			if defaultClient == client then
+				client:setSuggestions(Imports.Core.shared.kommand.suggestions())
+
+				client:setSchemas(Imports.Core.shared.kommand.schemas())
+			end
+		end)
 	end)
 
 	defaultClient = client
@@ -178,6 +192,11 @@ function Konsole.destroy(): ()
 	if defaultClient then
 		defaultClient:destroy()
 		defaultClient = nil
+	end
+
+	if stopWatching then
+		stopWatching()
+		stopWatching = nil
 	end
 end
 

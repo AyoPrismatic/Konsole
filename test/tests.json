@@ -1,7 +1,7 @@
 {
-	"passed": 11,
+	"passed": 12,
 	"failed": 0,
-	"known_failures": 12,
+	"known_failures": 11,
 	"tests": [
 		{"id": "arguments/tokenize", "status": "pass"},
 		{"id": "arguments/parse", "status": "pass"},
@@ -14,7 +14,7 @@
 		{"id": "window/suggestions", "status": "pass"},
 		{"id": "bug/exact-player-names", "status": "pass"},
 		{"id": "bug/quotes-survive", "status": "pass"},
-		{"id": "bug/watchers-of-destroyed-clients", "status": "known_failure", "note": "kept"},
+		{"id": "bug/watchers-of-destroyed-clients", "status": "pass"},
 		{"id": "bug/two-clients", "status": "known_failure", "note": "share a window"},
 		{"id": "bug/mouse-driver-switch", "status": "known_failure", "note": "restored by the new driver"},
 		{"id": "bug/results-belong-to-their-command", "status": "known_failure", "note": "in the order they arrive"},

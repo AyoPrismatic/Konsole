@@ -151,9 +151,25 @@ function Kommand.schemas(): { [string]: { Argument } }
 	return schemas
 end
 
-function Kommand.watch(fn: Watcher?)
-	if Imports.Table.callable(fn) then
-		table.insert(watchers, fn :: Watcher)
+function Kommand.watch(fn: Watcher?): () -> ()
+	if not Imports.Table.callable(fn) then
+		return function() end
+	end
+
+	-- its own function, one can be added twice
+	local function watcher()
+		(fn :: Watcher)()
+	end
+
+	table.insert(watchers, watcher)
+
+	return function()
+		local index = table.find(watchers, watcher)
+
+		if index then
+			watchers = table.clone(watchers)
+			table.remove(watchers, index)
+		end
 	end
 end
 

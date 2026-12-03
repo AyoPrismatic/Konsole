@@ -266,7 +266,7 @@ test("bug/quotes-survive", function()
 	deepEq(Konsole.Arguments.tokenize('"" "a""b" x'), { "", 'a"b', "x" })
 end)
 
-known("bug/watchers-of-destroyed-clients", "kept", function()
+test("bug/watchers-of-destroyed-clients", function()
 	local Konsole = client()
 	local weak = setmetatable({}, { __mode = "k" })
 	for _ = 1, 10 do
