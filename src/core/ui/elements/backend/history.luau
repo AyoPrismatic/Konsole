@@ -73,6 +73,36 @@ local function createDisplayLine(text: string, color: string, config: RenderConf
 	}
 end
 
+-- the lines of an item, and for which config
+local lineCache: { [HistoryItem]: { config: RenderConfig, lines: { DisplayLine } } } =
+	setmetatable({}, { __mode = "k" }) :: any
+
+local function itemLines(item: HistoryItem, config: RenderConfig): { DisplayLine }
+	local cached = lineCache[item]
+
+	if cached and cached.config == config then
+		return cached.lines
+	end
+
+	local lines: { DisplayLine } = {}
+	local color = colorFor(item.kind, config)
+	local prefix = prefixes[item.kind] or ErrorPrefix
+
+	for index, line in Imports.Text.linesOf(item.text) do
+		local text = tostring(line)
+
+		if index == 1 then
+			text = prefix .. text
+		end
+
+		table.insert(lines, createDisplayLine(text, color, config))
+	end
+
+	lineCache[item] = { config = config, lines = lines }
+
+	return lines
+end
+
 --// public api
 local History = {}
 
@@ -110,17 +140,8 @@ function History.displayLines(items: { HistoryItem }, config: RenderConfig): { D
 	local output: { DisplayLine } = {}
 
 	for _, item in items do
-		local color = colorFor(item.kind, config)
-		local prefix = prefixes[item.kind] or ErrorPrefix
-
-		for index, line in Imports.Text.linesOf(item.text) do
-			local text = tostring(line)
-
-			if index == 1 then
-				text = prefix .. text
-			end
-
-			table.insert(output, createDisplayLine(text, color, config))
+		for _, line in itemLines(item, config) do
+			table.insert(output, line)
 		end
 	end
 

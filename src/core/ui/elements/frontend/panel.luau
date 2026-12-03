@@ -281,20 +281,32 @@ function Panel.attach(Session)
 
         self.renderedVersion[channel] = version
 
+        local chunkSize = math.max(20, tonumber(panel.historyChunkLines) or 90)
+        local chunks = math.ceil(#lines / chunkSize)
+        local existing = {}
+
         for _, child in content:GetChildren() do
             if child:IsA("TextLabel") then
-                child:Destroy()
+                local index = tonumber(string.match(child.Name, "%d+$"))
+
+                if index and index <= chunks then
+                    existing[index] = child
+                else
+                    child:Destroy()
+                end
             end
         end
 
-        if #lines == 0 then
-            return
-        end
-
-        local chunkSize = math.max(20, tonumber(panel.historyChunkLines) or 90)
-
         for first = 1, #lines, chunkSize do
             local last = math.min(#lines, first + chunkSize - 1)
+            local chunk = existing[math.ceil(first / chunkSize)]
+
+            if chunk then
+                chunk.Text = Imports.History.chunkText(lines, first, last)
+                chunk.Size = UDim2.new(1, 0, 0, (last - first + 1) * lineHeight)
+
+                continue
+            end
 
             Imports.View.make("TextLabel", {
 
