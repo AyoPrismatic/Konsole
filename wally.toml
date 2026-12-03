@@ -1,16 +1,18 @@
 [package]
-name = "kyrorblx/konsole"
-description = "Konsole is a little Roblox command console"
-version = "0.1.11"
+name = "ayoprismatic/konsole"
+description = "AI-improved fork of Konsole (KYRORBLX/Konsole). Changes were made with AI assistance; not affiliated with or endorsed by the upstream author."
+version = "1.0.0"
 license = "MIT"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
-authors = ["KYRORBLX <dullflowerr>"]
+authors = ["KYRORBLX (dullflowerr, original Konsole)", "AyoPrismatic (fork, AI-assisted improvements)"]
+repository = "https://github.com/AyoPrismatic/Konsole"
 
 include = [
 	"default.project.json",
 	"LICENSE",
 	"README.md",
+	"CHANGELOG.md",
 	"src/**",
 	"typings/**",
 	"wally.toml",

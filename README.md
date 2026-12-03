@@ -1,3 +1,13 @@
+> **AI-improved fork.** This is `ayoprismatic/konsole`, a fork of [Konsole](https://github.com/KYRORBLX/Konsole) by KYRORBLX (dullflowerr, driftingAurora).
+> Its changes were made with AI assistance (Claude) and checked against an offline spec with a fake client and server (`test/spec.luau`).
+> It is not affiliated with or endorsed by the upstream author. For the original package, use `kyrorblx/konsole` on Wally.
+>
+> ```toml
+> Konsole = "ayoprismatic/konsole@^1.0.0"
+> ```
+>
+> Every change is listed in [CHANGELOG.md](CHANGELOG.md).
+
 <p align="center">
   <img src="assets/konsolelogo.png" alt="Konsole" width="420">
 </p>
@@ -118,7 +128,7 @@ Konsole ships with a few small commands:
 
 - `cmds`: lists registered commands, rank, usage, and description
 - `clear` / `cls` / `clr`: clears the active Konsole chat pane
-- `ranks`: lists known ranks
+- `ranks`: lists known ranks (not registered in this fork, `Konsole.define(require(Konsole.cmds["10"].ranks))` adds it)
 - `bring`: brings target players to you
 - `tp`: teleports you to a target player
 - `kick`: kicks a player
