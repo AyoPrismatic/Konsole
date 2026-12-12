@@ -2,6 +2,8 @@
 > Its changes were made with AI assistance (Claude) and checked against an offline spec with a fake client and server (`test/spec.luau`).
 > It is not affiliated with or endorsed by the upstream author. For the original package, use `kyrorblx/konsole` on Wally.
 >
+> The fork is at 1.0.1 (unpublished). To install the published version, use
+>
 > ```toml
 > Konsole = "ayoprismatic/konsole@^1.0.0"
 > ```

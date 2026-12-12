@@ -1,5 +1,9 @@
 # Changelog
 
+## ayoprismatic/konsole 1.0.1
+
+- Faster suggestion filtering and sorting. Fuzzy matching skips edits that cannot improve a score, and sorting reuses lowercase names.
+
 ## ayoprismatic/konsole 1.0.0
 
 Fork of `kyrorblx/konsole@0.1.11` (c7db773). Same public API, `Kommand.watch` returns a function that stops it. Every fix

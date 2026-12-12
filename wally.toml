@@ -1,7 +1,7 @@
 [package]
 name = "ayoprismatic/konsole"
 description = "AI-improved fork of Konsole (KYRORBLX/Konsole). Changes were made with AI assistance; not affiliated with or endorsed by the upstream author."
-version = "1.0.0"
+version = "1.0.1"
 license = "MIT"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
