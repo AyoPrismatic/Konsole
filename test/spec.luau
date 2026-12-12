@@ -37,6 +37,17 @@ end
 
 -- Shared ---------------------------------------------------------------------------------------------------
 
+local Text = require("../src/core/ui/elements/misc/text")
+test("suggestions/fuzzy-score", function()
+	eq(Text.fuzzyScore("abcd", "abc"), 16)
+	eq(Text.fuzzyScore("abcd", "ab"), 0)
+	eq(Text.fuzzyScore("abcde", "abc"), 10)
+	eq(Text.fuzzyScore("abcde", "ab"), 0)
+	eq(Text.fuzzyScore("abcde", "abc abcd"), 16)
+	eq(Text.fuzzyScore("abcde z", "abcd abcdefgh z"), 18 + 28)
+	eq(Text.fuzzyScore("abcde z", "abcd zzz ABCDE"), 28 + 18)
+end)
+
 test("arguments/tokenize", function()
 	local A = load(true).Arguments
 	deepEq(A.tokenize('kick "Some One"  \'a b\' c'), { "kick", "Some One", "a b", "c" })

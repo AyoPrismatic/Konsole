@@ -1,8 +1,9 @@
 {
-	"passed": 23,
+	"passed": 24,
 	"failed": 0,
 	"known_failures": 0,
 	"tests": [
+		{"id": "suggestions/fuzzy-score", "status": "pass"},
 		{"id": "arguments/tokenize", "status": "pass"},
 		{"id": "arguments/parse", "status": "pass"},
 		{"id": "arguments/players", "status": "pass"},

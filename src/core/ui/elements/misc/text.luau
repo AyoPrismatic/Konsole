@@ -106,21 +106,24 @@ function Text.fuzzyScore(query: any, candidate: any): number
 
     for queryWord in string.gmatch(q, "%S+") do
         local best = 0
+        local maxDistance = if #queryWord >= 5 then 2 else 1
 
         for candidateWord in string.gmatch(c, "%S+") do
-            local distance = Text.editDistance(queryWord, candidateWord)
-
             if queryWord == candidateWord then
-                best = math.max(best, 28)
+                best = 28
+                break
                 
             elseif string.find(candidateWord, queryWord, 1, true) then
                 best = math.max(best, 18)
                 
-            elseif distance <= 1 then
-                best = math.max(best, 16)
-                
-            elseif distance <= 2 and #queryWord >= 5 then
-                best = math.max(best, 10)
+            -- Each edit changes the length by at most one byte.
+            elseif best < 16 and math.abs(#queryWord - #candidateWord) <= maxDistance then
+                local distance = Text.editDistance(queryWord, candidateWord)
+                if distance <= 1 then
+                    best = 16
+                elseif distance <= maxDistance then
+                    best = math.max(best, 10)
+                end
             end
         end
         

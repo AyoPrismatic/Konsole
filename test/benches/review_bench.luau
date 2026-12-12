@@ -35,6 +35,25 @@ load(false, now.src)
 
 H.bench(base, now, {
 	{
+		"filter 100 mixed commands while typing",
+		function(impl)
+			local names = {}
+			for _, verb in { "give", "set", "clear", "reset", "list", "show", "remove", "spawn", "hide", "toggle" } do
+				for _, noun in { "Coins", "Time", "Weather", "Rank", "Items", "Health", "Speed", "Pets", "Stats", "Team" } do
+					table.insert(names, verb .. noun)
+				end
+			end
+			return window(impl.src, names).session
+		end,
+		function(_, session)
+			for _ = 1, 10 do
+				for _, query in { "s", "se", "set", "sett", "setti", "settim", "settime" } do
+					session:resolveSuggestions(query)
+				end
+			end
+		end,
+	},
+	{
 		"type 20 letters, 100 matching commands",
 		function(impl)
 			return window(impl.src, commands(100))
