@@ -243,6 +243,38 @@ test("window/suggestions", function()
 	c:destroy()
 end)
 
+test("window/suggestion-ranking", function()
+	local Konsole, playerGui = client()
+	local c = controller(Konsole, playerGui)
+	local session = c.session
+	local function ranks(list, query, expected)
+		c:setSuggestions(list)
+		deepEq(session:suggestionsFor(query), expected, query)
+	end
+	-- every tier; ties go by length (scores stop counting it at 80), then lowercase; setSuggestions sorts "BAN" first
+	local short, long = "ban" .. string.rep("z", 80), "ban" .. string.rep("a", 90)
+	ranks(
+		{ "unban", "zzz", "tp ban", "bam", "bank vault", long, short, "banB", "bana", "bank", "ban all", "bAn", "Ban", "BAN" },
+		"  BaN",
+		{ "BAN", "ban all", "bana", "banB", "bank", short, long, "bank vault", "unban", "tp ban", "bam" }
+	)
+	ranks({ "tp", "atp me", "TP Mom", "tp max", "tp me" }, "tp m", { "tp me", "tp max", "TP Mom", "atp me", "tp" })
+	ranks({ "players", "layer", "kick player", "player", "flyer", "xplyerx" }, "plyer", { "xplyerx", "flyer", "player", "layer", "players" })
+
+	-- an argument's own list: the first spelling wins, and nothing matching shows all of it in its order
+	local source
+	session.focusedChip = function()
+		return { arg = { suggestions = source } }
+	end
+	source = { "kib", "Kia", "KIA", "kia", "KIB" }
+	deepEq(session:resolveSuggestions("KI"), { "Kia", "kib" })
+	deepEq(session:resolveSuggestions("qqqq"), { "kib", "Kia" })
+	deepEq(session:resolveSuggestions(""), { "kib", "Kia" })
+	source = { "set team color", "set the team colors", "set the team color" }
+	deepEq(session:resolveSuggestions("set the team colr"), { "set the team color", "set the team colors" })
+	c:destroy()
+end)
+
 -- Bugs ------------------------------------------------------------------------------------------------------
 
 test("bug/exact-player-names", function()

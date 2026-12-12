@@ -1,5 +1,5 @@
 {
-	"passed": 24,
+	"passed": 25,
 	"failed": 0,
 	"known_failures": 0,
 	"tests": [
@@ -13,6 +13,7 @@
 		{"id": "window/show-hide-toggle", "status": "pass"},
 		{"id": "window/submit-and-history", "status": "pass"},
 		{"id": "window/suggestions", "status": "pass"},
+		{"id": "window/suggestion-ranking", "status": "pass"},
 		{"id": "bug/exact-player-names", "status": "pass"},
 		{"id": "bug/quotes-survive", "status": "pass"},
 		{"id": "bug/watchers-of-destroyed-clients", "status": "pass"},

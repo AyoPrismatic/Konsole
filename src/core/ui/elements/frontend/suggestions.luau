@@ -22,8 +22,8 @@ local function contains(value, needle)
 	return string.find(value, needle, 1, true) ~= nil
 end
 
-local function rankSuggestion(query, suggestion)
-	local lower = string.lower(tostring(suggestion or ""))
+-- lower: the suggestion already lowercased by rankList
+local function rankSuggestion(query, lower)
     local firstWord = string.match(lower, "^(%S+)") or lower
     
 	local score = 0
@@ -69,7 +69,7 @@ local function compareRanked(a, b)
 		return #a.text < #b.text
 	end
 
-	return string.lower(a.text) < string.lower(b.text)
+	return a.key < b.key
 end
 
 local function rankList(source, query)
@@ -85,10 +85,10 @@ local function rankList(source, query)
 		if itemText ~= "" and not seen[key] then
             seen[key] = true
             
-			local score = query == "" and (1000 - math.min(#key, 80) * 0.2) or rankSuggestion(query, itemText)
+			local score = query == "" and (1000 - math.min(#key, 80) * 0.2) or rankSuggestion(query, key)
             
             if score > 0 then
-				table.insert(ranked, { text = itemText, score = score })
+				table.insert(ranked, { text = itemText, key = key, score = score })
 			end
 		end
     end
