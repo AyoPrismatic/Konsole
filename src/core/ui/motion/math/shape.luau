@@ -1,3 +1,6 @@
+--!strict
+--!optimize 2
+
 --[[
 	@name shape
 	@author driftingAurora, dullflowerr, alias; kioukaii
@@ -5,6 +8,9 @@
 ]]
 
 --// imports
+local Types = require("../../../../types/uiTypes")
+type LiveSession = Types.LiveSession
+
 local Imports = {
 	Placement = require("../../elements/misc/placement"),
 	Math = require("../math"),
@@ -13,7 +19,14 @@ local Imports = {
 local Tween = Imports.Math.tween
 
 --// locals
-local function layoutMain(session, time, width, mainHeight, stackExtra, layoutSeq)
+local function layoutMain(
+	session: LiveSession,
+	time: number,
+	width: number,
+	mainHeight: number,
+	stackExtra: number,
+	layoutSeq: number
+)
 	local panel = session.config.panel
 	local refs = session.refs
 
@@ -75,7 +88,13 @@ local function layoutMain(session, time, width, mainHeight, stackExtra, layoutSe
 	end
 end
 
-local function layoutAddChat(session, time, width, showAddChat, layoutSeq)
+local function layoutAddChat(
+	session: LiveSession,
+	time: number,
+	width: number,
+	showAddChat: boolean,
+	layoutSeq: number
+)
 	local refs = session.refs
 	local panel = session.config.panel
     local transparency = session.config.transparency
@@ -210,7 +229,14 @@ local function layoutAddChat(session, time, width, showAddChat, layoutSeq)
 	end)
 end
 
-local function layoutSecond(session, time, width, showSecondChat, layoutSeq, mainHeight)
+local function layoutSecond(
+	session: LiveSession,
+	time: number,
+	width: number,
+	showSecondChat: boolean,
+	layoutSeq: number,
+	mainHeight: number?
+)
 	local refs = session.refs
 	local panel = session.config.panel
 	local transparency = session.config.transparency
@@ -370,7 +396,7 @@ end
 --// public api
 local Shape = {}
 
-function Shape.layout(session, duration, targetWidth)
+function Shape.layout(session: LiveSession, duration: number?, targetWidth: number?)
 	local refs = session.refs
     local config = session.config
     
@@ -431,7 +457,7 @@ function Shape.layout(session, duration, targetWidth)
 	end)
 end
 
-function Shape.layoutDetachedSecond(session, duration, targetWidth)
+function Shape.layoutDetachedSecond(session: LiveSession, duration: number?, targetWidth: number?)
 	local config = session.config
     local width = targetWidth or session:activeWidth(2)
     local time = duration or config.motion.outputSmoothTime
@@ -463,7 +489,7 @@ function Shape.layoutDetachedSecond(session, duration, targetWidth)
 	end)
 end
 
-function Shape.hover(session)
+function Shape.hover(session: LiveSession)
 	local refs = session.refs
 	local config = session.config
 
@@ -479,7 +505,7 @@ function Shape.hover(session)
     
 end
 
-function Shape.expand(session)
+function Shape.expand(session: LiveSession)
 	local refs = session.refs
 	local motion = session.config.motion
 	local transparency = session.config.transparency
@@ -493,7 +519,7 @@ function Shape.expand(session)
 	Shape.layout(session, motion.expandSmoothTime)
 end
 
-function Shape.collapse(session)
+function Shape.collapse(session: LiveSession)
 	local refs = session.refs
 	local motion = session.config.motion
 	local transparency = session.config.transparency

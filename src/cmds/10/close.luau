@@ -1,3 +1,6 @@
+--!strict
+--!optimize 2
+
 --[[
 	@name close
 	@author driftingAurora, dullflowerr, alias; kioukaii

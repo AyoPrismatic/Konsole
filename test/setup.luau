@@ -1,4 +1,6 @@
---!nocheck
+--!strict
+--!optimize 2
+
 -- A fake client or server for Konsole: instances with Lune's reflection database, tweens that end at once.
 
 local H = require("./harness")
@@ -16,7 +18,7 @@ H.globals.TweenInfo = {
 	end,
 }
 
-local UserInputService = H.service("UserInputService", { "InputBegan", "InputChanged", "InputEnded", "TextBoxFocused", "TextBoxFocusReleased" }, {
+H.service("UserInputService", { "InputBegan", "InputChanged", "InputEnded", "TextBoxFocused", "TextBoxFocusReleased" }, {
 	GetStringForKeyCode = function(_, key)
 		return key.Name
 	end,
@@ -39,9 +41,8 @@ H.service("ContextActionService", nil, {
 		actions[name] = nil
 	end,
 })
-H.measured = 0
 H.service("TextService", nil, {
-	GetTextSize = function(_, text, size)
+	GetTextSize = function(_, text: string, size: number)
 		H.measured += 1
 		local lines = string.split(text, "\n")
 		local width = 0
@@ -51,11 +52,10 @@ H.service("TextService", nil, {
 		return roblox.Vector2.new(width * 7, #lines * size)
 	end,
 })
-H.tweens = {}
 H.service("TweenService", nil, {
 	Create = function(_, inst, info, goal)
 		local completed = H.signal()
-		local tween = { Completed = completed, inst = inst }
+		local tween = { Completed = completed, inst = inst, playing = false }
 		function tween.Play()
 			tween.playing = true
 			task.delay(info.Time, function()
@@ -86,13 +86,12 @@ end
 H.classes.ScreenGui = { super = "LayerCollector", events = {}, props = { AbsoluteSize = roblox.Vector2.new(1280, 720), AbsolutePosition = roblox.Vector2.new(0, 0) } }
 H.classes.ScrollingFrame = { super = "GuiObject", events = {}, props = { AbsoluteWindowSize = roblox.Vector2.new(300, 100) } }
 H.classes.TextChatCommand = { super = "Instance", events = { "Triggered" }, props = {} }
-local windows = {}
+local windows = H.windows
 for _, name in { "ChatWindowConfiguration", "ChatInputBarConfiguration" } do
 	local window = H.instance("Folder", name, TextChatService)
 	H.data[window].props.Enabled = true
 	windows[name] = window
 end
-H.windows = windows
 
 H.classes.RemoteFunction = { super = "Instance", events = {}, props = { OnServerInvoke = false } }
 local focused
@@ -113,17 +112,18 @@ end
 local count = 0
 local loads = {}
 -- a new Konsole, as the server or a client sees it
-return function(is_server, src)
+return function(is_server: boolean, src: string?)
 	src = src or "src"
 	loads[src] = loads[src] or H.load(src)
 	count += 1
 	H.env.server, H.env.client, H.env.studio = is_server, not is_server, false
 	if not is_server then
-		H.localPlayer = H.services.Players:FindFirstChild("Me") or H.player("Me")
-		H.localPlayer.DisplayName = "Me"
-		H.services.Players.LocalPlayer = H.localPlayer
-		if not H.localPlayer:FindFirstChild("PlayerGui") then
-			H.instance("PlayerGui", "PlayerGui", H.localPlayer)
+		local player = H.services.Players:FindFirstChild("Me") or H.player("Me")
+		H.localPlayer = player
+		player.DisplayName = "Me"
+		H.services.Players.LocalPlayer = player
+		if not player:FindFirstChild("PlayerGui") then
+			H.instance("PlayerGui", "PlayerGui", player)
 		end
 	end
 	return H.require(H.build(loads[src], `Konsole{count}`, H.services.ReplicatedStorage))

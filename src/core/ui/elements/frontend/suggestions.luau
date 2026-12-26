@@ -1,3 +1,6 @@
+--!strict
+--!optimize 2
+
 --[[
 	@name suggestions
 	@author driftingAurora, dullflowerr, alias; kioukaii
@@ -5,6 +8,9 @@
 ]]
 
 --// imports
+local Types = require("../../../../types/uiTypes")
+type LiveSession = Types.LiveSession
+
 local Imports = {
 	Suggest = require("../../motion/suggest"),
     Providers = require("./providers"),
@@ -13,44 +19,31 @@ local Imports = {
 	View = require("../misc/view"),
 }
 
+type Ranked = { text: string, key: string, score: number }
+
 --// locals
-local function startsWith(value, prefix)
-	return string.sub(value, 1, #prefix) == prefix
-end
-
-local function contains(value, needle)
-	return string.find(value, needle, 1, true) ~= nil
-end
-
--- lower: the suggestion already lowercased by rankList
-local function rankSuggestion(query, lower)
-    local firstWord = string.match(lower, "^(%S+)") or lower
-    
-	local score = 0
+-- rankList already normalized both strings. The first literal hit also
+-- tells us whether the query fits entirely inside the first word.
+local function rankSuggestion(query: string, lower: string): number
+	local start, finish = string.find(lower, query, 1, true)
+	local score: number
 
 	if lower == query then
-        score = 1200
-        
-	elseif firstWord == query then
-        score = 1100
-        
-	elseif startsWith(firstWord, query) then
-        score = 1000
-        
-	elseif startsWith(lower, query) then
-        score = 900
-        
-	elseif contains(firstWord, query) then
-        score = 650
-        
-	elseif contains(lower, query) then
-		score = 420
+		score = 1200
+	elseif start and finish then
+		local firstWord = string.match(lower, "^(%S+)") or lower
+		if firstWord == query then
+			score = 1100
+		elseif start == 1 then
+			score = if finish <= #firstWord then 1000 else 900
+		else
+			score = if finish <= #firstWord then 650 else 420
+		end
 	else
-		local fuzzy = Imports.Text.fuzzyScore(query, lower)
-		if fuzzy <= 0 then
+		score = Imports.Text.fuzzyScore(query, lower)
+		if score <= 0 then
 			return 0
 		end
-		score = fuzzy
 	end
 
 	if string.find(lower, " ", 1, true) then
@@ -60,11 +53,11 @@ local function rankSuggestion(query, lower)
 	return score - math.min(#lower, 80) * 0.2
 end
 
-local function compareRanked(a, b)
+local function compareRanked(a: Ranked, b: Ranked)
 	if a.score ~= b.score then
 		return a.score > b.score
-    end
-    
+	end
+
 	if #a.text ~= #b.text then
 		return #a.text < #b.text
 	end
@@ -72,39 +65,43 @@ local function compareRanked(a, b)
 	return a.key < b.key
 end
 
-local function rankList(source, query)
-    query = string.lower(tostring(query or ""))
-    
-    local ranked = {}
-    local seen = {}
-    
+local function rankList(source: { string }, query: string): { string }
+	local ranked: { Ranked } = {}
+	local ordered = true
+	local seen: { [string]: boolean } = {}
+
 	for _, item in source or {} do
 		local itemText = tostring(item)
-        local key = string.lower(itemText)
-        
+		local key = string.lower(itemText)
+
 		if itemText ~= "" and not seen[key] then
-            seen[key] = true
-            
-			local score = query == "" and (1000 - math.min(#key, 80) * 0.2) or rankSuggestion(query, key)
-            
-            if score > 0 then
-				table.insert(ranked, { text = itemText, key = key, score = score })
+			seen[key] = true
+			local score = if query == "" then 1000 - math.min(#key, 80) * 0.2 else rankSuggestion(query, key)
+			if score > 0 then
+				local entry: Ranked = { text = itemText, key = key, score = score }
+				-- setSuggestions sorts names, so equal-score results can already be in order.
+				if ordered and #ranked > 0 and compareRanked(entry, ranked[#ranked]) then
+					ordered = false
+				end
+				table.insert(ranked, entry)
 			end
 		end
-    end
-    
-	table.sort(ranked, compareRanked)
+	end
 
-	local matches = {}
+	if not ordered then
+		table.sort(ranked, compareRanked)
+	end
 
-	for _, item in ranked do
-		table.insert(matches, item.text)
+	local matches = table.create(#ranked) :: { string }
+
+	for index, item in ranked do
+		matches[index] = item.text
 	end
 
 	return matches
 end
 
-local function placeList(session)
+local function placeList(session: LiveSession)
 	local refs = session.refs
 	local useSecondRoot = session.activeChannel == 2 and session.hasSecondChat and session.secondDetached
     
@@ -120,12 +117,12 @@ end
 --// public api
 local Suggestions = {}
 
-function Suggestions.attach(Session)
-	function Session:placeSuggestions()
+function Suggestions.attach(Session: Types.SuggestionsMethods)
+	function Session.placeSuggestions(self: LiveSession)
 		placeList(self)
 	end
 
-	function Session:refreshMeasured(channel)
+	function Session.refreshMeasured(self: LiveSession, channel: number)
         self.refreshMeasuredToken[channel] = (self.refreshMeasuredToken[channel] or 0) + 1
         
         local token = self.refreshMeasuredToken[channel]
@@ -138,7 +135,7 @@ function Suggestions.attach(Session)
 		end)
 	end
 
-	function Session:suggestionsFor(text)
+	function Session.suggestionsFor(self: LiveSession, text: string)
         text = string.lower(Imports.Text.cleanStart(text))
         
 		if text == "" then
@@ -148,9 +145,10 @@ function Suggestions.attach(Session)
 		return rankList(self.suggestionSource, text)
 	end
 
-	function Session:resolveSuggestions(text)
-        local chip = if type(self.focusedChip) == "function" then self:focusedChip() else self.activeChip
-        
+	function Session.resolveSuggestions(self: LiveSession, text: string)
+		local focusedChip = self.focusedChip
+		local chip = if type(focusedChip) == "function" then focusedChip(self) else self.activeChip
+
 		if chip and type(chip.arg) == "table" then
 			local source = Imports.Providers.resolve(chip.arg)
 
@@ -158,7 +156,7 @@ function Suggestions.attach(Session)
 				return source, text
 			end
 
-			local matches = rankList(source, text)
+			local matches = rankList(source, string.lower(tostring(text or "")))
 
 			if #matches == 0 then
 				matches = source
@@ -176,7 +174,7 @@ function Suggestions.attach(Session)
 		return self:suggestionsFor(query), query
 	end
 
-	function Session:hideSuggestions()
+	function Session.hideSuggestions(self: LiveSession)
         local suggList = self.refs.suggList
         
 		if typeof(suggList) ~= "Instance" or not suggList:IsA("ScrollingFrame") then
@@ -207,7 +205,7 @@ function Suggestions.attach(Session)
 		Imports.Suggest.hide(self)
 	end
 
-	function Session:syncSelection()
+	function Session.syncSelection(self: LiveSession)
 		local suggList = self.refs.suggList
 		if typeof(suggList) ~= "Instance" or not suggList:IsA("ScrollingFrame") then
 			return
@@ -246,7 +244,7 @@ function Suggestions.attach(Session)
 		end
 	end
 
-	function Session:moveSelection(delta)
+	function Session.moveSelection(self: LiveSession, delta: number)
 		local count = #self.currentSuggestions
 		if count == 0 then
 			return false
@@ -254,13 +252,14 @@ function Suggestions.attach(Session)
 
         local current = self.selectedSuggestion or 1
         
-		self.selectedSuggestion = ((current - 1 + delta) % count) + 1
+		local selected = ((current - 1 + delta) % count) + 1
+		self.selectedSuggestion = selected
         self:syncSelection()
 
 		local suggList = self.refs.suggList
 		if suggList:IsA("ScrollingFrame") then
 			local rowHeight = self.config.panel.suggestionHeight
-			local top = 2 + ((self.selectedSuggestion - 1) * rowHeight)
+			local top = 2 + ((selected - 1) * rowHeight)
 
 			local position = suggList.CanvasPosition.Y
 			local bottom = top + rowHeight
@@ -278,7 +277,7 @@ function Suggestions.attach(Session)
 		return true
 	end
 
-	function Session:updateSuggestions(text)
+	function Session.updateSuggestions(self: LiveSession, text: string)
 		if not self.isExpanded then
 			return
 		end
@@ -311,7 +310,7 @@ function Suggestions.attach(Session)
         self.suggestToken += 1
         
 		-- rows that are shown are used again
-		local rows = {}
+		local rows: { TextButton } = {}
 
 		if not showing then
 			Imports.View.clearSuggestionConnections(self)
@@ -359,7 +358,7 @@ function Suggestions.attach(Session)
                 
                 Name = "Sugg_" .. tostring(index),
                 Text = "",
-            }, suggList)
+            }, suggList) :: TextButton
             
 			Imports.View.corner(button, panel.suggestionRadius or 10)
 			button:SetAttribute("SuggestionText", suggestion)
@@ -383,7 +382,7 @@ function Suggestions.attach(Session)
 				
                 Text = Imports.View.richSuggestion(suggestion, query, config),
                 RichText = true,
-			}, button)
+			}, button) :: TextLabel
 
 			table.insert(
                 self.suggestionConnections,
@@ -414,13 +413,13 @@ function Suggestions.attach(Session)
 		end)
 	end
 
-	function Session:applySuggestion(rawSuggestion: any)
+	function Session.applySuggestion(self: LiveSession, rawSuggestion: unknown)
 		if type(rawSuggestion) ~= "string" then
 			return false
 		end
 		local suggestion: string = rawSuggestion
 
-		local chip = if type(self.focusedChip) == "function" then self:focusedChip() else self.activeChip
+		local chip = self:focusedChip()
 		if chip and typeof(chip.box) == "Instance" and chip.box:IsA("TextBox") then
             
             chip.box.CursorPosition = #suggestion + 1
@@ -470,7 +469,7 @@ function Suggestions.attach(Session)
 		return true
 	end
 
-	function Session:acceptSuggestion()
+	function Session.acceptSuggestion(self: LiveSession)
 		local input = self:activeInput()
 		if typeof(input) ~= "Instance" or not input:IsA("TextBox") then
 			return false

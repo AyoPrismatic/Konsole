@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 
 --[[
 	@name kommand
@@ -36,21 +37,18 @@ local function notify()
 	end
 end
 
-local function pushUnique(list: { string }, seen: { [string]: boolean }, value: any)
+-- Sort the normalized keys directly and keep the first spelling for display.
+local function pushUnique(keys: { string }, spellings: { [string]: string }, value: any)
 	local text = tostring(value or "")
 	if text == "" then
 		return
 	end
 
-	local key = normalize(text)
-
-	if seen[key] then
-		return
+	local key = string.lower(text)
+	if not spellings[key] then
+		spellings[key] = text
+		table.insert(keys, key)
 	end
-
-	seen[key] = true
-
-	table.insert(list, text)
 end
 
 --// public api
@@ -174,44 +172,45 @@ function Kommand.watch(fn: Watcher?): () -> ()
 end
 
 function Kommand.suggestions(): { string }
-	local seen: { [string]: boolean } = {}
-	local suggestions: { string } = {}
+	local spellings: { [string]: string } = {}
+	local keys: { string } = {}
 
 	for _, key in order do
 		local definition = definitions[key]
+		if not definition then
+			continue
+		end
 
-		if definition then
-			local nameSeen: { [string]: boolean } = {}
+		pushUnique(keys, spellings, definition.name)
+		for _, alias in definition.aliases do
+			pushUnique(keys, spellings, alias)
+		end
+
+		local firstArg = definition.args[1]
+		local argSuggestions = type(firstArg) == "table" and firstArg.suggestions or nil
+		if type(argSuggestions) == "table" then
+			-- Even when two commands share an alias, each contributes its own argument choices.
 			local names: { string } = {}
-
-			pushUnique(names, nameSeen, definition.name)
-
+			local localSpellings: { [string]: string } = {}
+			pushUnique(names, localSpellings, definition.name)
 			for _, alias in definition.aliases do
-				pushUnique(names, nameSeen, alias)
+				pushUnique(names, localSpellings, alias)
 			end
 
 			for _, name in names do
-				pushUnique(suggestions, seen, name)
-			end
-
-			local firstArg = definition.args[1]
-			local argSuggestions = type(firstArg) == "table" and firstArg.suggestions or nil
-
-			if type(argSuggestions) == "table" then
-				for _, name in names do
-					for _, suggestion in argSuggestions do
-						pushUnique(suggestions, seen, name .. " " .. Imports.Table.quote(suggestion))
-					end
+				local prefix = localSpellings[name] .. " "
+				for _, suggestion in argSuggestions do
+					pushUnique(keys, spellings, prefix .. Imports.Table.quote(suggestion))
 				end
 			end
 		end
 	end
 
-	table.sort(suggestions, function(a, b)
-		return string.lower(a) < string.lower(b)
-	end)
-
-	return suggestions
+	table.sort(keys)
+	for index, key in keys do
+		keys[index] = spellings[key]
+	end
+	return keys
 end
 
 return table.freeze(Kommand)

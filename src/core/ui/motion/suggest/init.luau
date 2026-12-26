@@ -1,3 +1,6 @@
+--!strict
+--!optimize 2
+
 --[[
 	@name suggest
 	@author driftingAurora, dullflowerr, alias; kioukaii
@@ -5,6 +8,9 @@
 ]]
 
 --// imports
+local Types = require("../../../types/uiTypes")
+type LiveSession = Types.LiveSession
+
 local Imports = {
 	Placement = require("../elements/misc/placement"),
 	Math = require("./math"),
@@ -12,20 +18,17 @@ local Imports = {
 
 local Tween = Imports.Math.tween
 
-local function suggestionWidth(session)
+local function suggestionWidth(session: LiveSession)
 	local refs = session.refs
 	local channel = refs.suggList.Parent == refs.secondRoot and 2 or 1
 
 	return session:activeWidth(channel)
 end
 
-local function suggestionPosition(session, offset)
+local function suggestionPosition(session: LiveSession, offset: number)
 	local refs = session.refs
-	local root = refs.suggList.Parent
-
-	if typeof(root) ~= "Instance" or not root:IsA("GuiObject") then
-		root = refs.root
-	end
+	local parent = refs.suggList.Parent
+	local root = if parent and parent:IsA("GuiObject") then parent else refs.root
 
 	return Imports.Placement.suggestion(root, offset)
 end
@@ -33,7 +36,7 @@ end
 --// public api
 local Suggest = {}
 
-function Suggest.item(session, label)
+function Suggest.item(session: LiveSession, label: GuiObject)
 	local layout = session.config.layout
 	local motion = session.config.motion
 
@@ -43,7 +46,7 @@ function Suggest.item(session, label)
 	}, motion.itemSlideSmoothTime)
 end
 
-function Suggest.reveal(session, count)
+function Suggest.reveal(session: LiveSession, count: number)
 	local refs = session.refs
     local config = session.config
     
@@ -78,7 +81,7 @@ function Suggest.reveal(session, count)
 	}, config.motion.listSmoothTime)
 end
 
-function Suggest.hide(session)
+function Suggest.hide(session: LiveSession)
 	local refs = session.refs
 	local config = session.config
     local suggList = refs.suggList
@@ -140,7 +143,7 @@ function Suggest.hide(session)
 	end)
 end
 
-function Suggest.placeholder(session, placeholder, visible)
+function Suggest.placeholder(session: LiveSession, placeholder: TextLabel, visible: boolean)
 	placeholder.Position = UDim2.fromOffset(0, 0)
 	if visible then
 		placeholder.Visible = true

@@ -1,3 +1,6 @@
+--!strict
+--!optimize 2
+
 --[[
 	@name view
 	@author driftingAurora, dullflowerr, alias; kioukaii
@@ -11,7 +14,9 @@ local Imports = {
 }
 
 local Types = require("../../../../types/uiTypes")
+type LiveSession = Types.LiveSession
 
+type HistoryNames = { row: string, text: string, refRow: string, refText: string }
 type Properties = Types.ViewProperties
 type Make = Types.ViewMake
 
@@ -21,7 +26,7 @@ local function make(className: string, props: Properties?, parent: Instance?): I
 
 	if props then
 		for key, value in props do
-			instance[key] = value
+			(instance :: any)[key] = value
 		end
     end
 
@@ -33,7 +38,13 @@ local View = {
 	make = (make :: any) :: Make,
 }
 
-local function createShadow(parent, name, config, zIndex, visible)
+local function createShadow(
+	parent: Instance,
+	name: string,
+	config: Types.Config,
+	zIndex: number,
+	visible: boolean?
+): ImageLabel
     return View.make("ImageLabel", {
         ImageTransparency = config.transparency.shadow,
         ImageColor3 = config.color.shadowColor,
@@ -50,10 +61,18 @@ local function createShadow(parent, name, config, zIndex, visible)
         Name = name,
         ZIndex = zIndex,
         Image = View.readAsset(config.panel.shadowAssetId),
-    }, parent)
+    }, parent) :: ImageLabel
 end
 
-local function createInputRow(parent, config, refs, prefix, order, visibleTransparency, zIndex)
+local function createInputRow(
+	parent: Instance,
+	config: Types.Config,
+	refs: Types.SessionRefs,
+	prefix: string,
+	order: number,
+	visibleTransparency: number,
+	zIndex: number
+)
     local layout = config.layout
     local colors = config.color
     local panel = config.panel
@@ -71,7 +90,7 @@ local function createInputRow(parent, config, refs, prefix, order, visibleTransp
         
         Name = prefix .. "InputRow",
         Size = UDim2.new(1, 0, 0, inputHeight),
-    }, parent)
+    }, parent) :: Frame
 
     View.make("UIListLayout", {
         VerticalAlignment = Enum.VerticalAlignment.Center,
@@ -99,7 +118,7 @@ local function createInputRow(parent, config, refs, prefix, order, visibleTransp
         Text = ">",
         Name = prefix .. "Prompt",
         Size = UDim2.fromOffset(layout.promptSize, inputHeight),
-    }, row)
+    }, row) :: TextLabel
 
     local field = View.make("Frame", {
         BackgroundTransparency = 1,
@@ -111,7 +130,7 @@ local function createInputRow(parent, config, refs, prefix, order, visibleTransp
         
         Name = prefix .. "Field",
         Size = UDim2.new(1, -(layout.promptSize + layout.itemGap), 1, 0),
-    }, row)
+    }, row) :: Frame
 
     local placeholder = View.make("TextLabel", {
         Font = config.font.mono,
@@ -130,7 +149,7 @@ local function createInputRow(parent, config, refs, prefix, order, visibleTransp
         Text = "type a command...",
         Name = prefix .. "Placeholder",
         Size = UDim2.new(1, -20, 1, 0),
-    }, field)
+    }, field) :: TextLabel
 
     local input = View.make("TextBox", {
         Font = config.font.mono,
@@ -156,7 +175,7 @@ local function createInputRow(parent, config, refs, prefix, order, visibleTransp
         Visible = prefix == "",
         Name = prefix .. "InputBox",
         Size = UDim2.new(1, -20, 1, 0),
-    }, field)
+    }, field) :: TextBox
 
     local hintRow = View.make("Frame", {
         Position = UDim2.new(0, 0, 0.5, layout.hintOffsetY or 0),
@@ -171,7 +190,7 @@ local function createInputRow(parent, config, refs, prefix, order, visibleTransp
         
         Name = prefix .. "HintRow",
         Size = UDim2.new(0, 0, 0, panel.hintHeight or 18),
-    }, field)
+    }, field) :: Frame
 
     View.make("UIListLayout", {
         VerticalAlignment = Enum.VerticalAlignment.Center,
@@ -199,7 +218,7 @@ local function createInputRow(parent, config, refs, prefix, order, visibleTransp
 
         Name = prefix .. "ArrowIcon",
         Image = View.readAsset(panel.arrowAssetId),
-    }, field)
+    }, field) :: ImageLabel
 
     refs[prefix .. "Placeholder"] = placeholder
     refs[prefix .. "ArrowIcon"] = arrow
@@ -211,7 +230,15 @@ local function createInputRow(parent, config, refs, prefix, order, visibleTransp
     return row
 end
 
-local function createPill(parent, config, name, width, height, zIndex, visible)
+local function createPill(
+	parent: Instance,
+	config: Types.Config,
+	name: string,
+	width: number,
+	height: number,
+	zIndex: number,
+	visible: boolean?
+)
     local colors = config.color
     local layout = config.layout
 
@@ -230,7 +257,7 @@ local function createPill(parent, config, name, width, height, zIndex, visible)
         
         Name = name,
         ZIndex = zIndex,
-    }, parent)
+    }, parent) :: Frame
 
     local padding = View.padding(pill, layout.paddingX, layout.paddingY)
     local corner = View.corner(pill, UDim.new(1, 0))
@@ -247,7 +274,14 @@ local function createPill(parent, config, name, width, height, zIndex, visible)
     return pill, corner, padding
 end
 
-local function createHistory(parent, config, refs, names, rowZIndex, textZIndex)
+local function createHistory(
+	parent: Instance,
+	config: Types.Config,
+	refs: Types.SessionRefs,
+	names: HistoryNames,
+	rowZIndex: number,
+	textZIndex: number
+)
     local layout = config.layout
     local colors = config.color
     local panel = config.panel
@@ -271,7 +305,7 @@ local function createHistory(parent, config, refs, names, rowZIndex, textZIndex)
         
         Size = UDim2.new(1, 0, 0, 0),
         CanvasSize = UDim2.fromOffset(0, 0),
-    }, parent)
+    }, parent) :: ScrollingFrame
 
     local text = View.make("TextLabel", {
         BackgroundTransparency = 1,
@@ -293,7 +327,7 @@ local function createHistory(parent, config, refs, names, rowZIndex, textZIndex)
         TextYAlignment = Enum.TextYAlignment.Top,
         
         Size = UDim2.new(1, -8, 0, panel.commandHeight),
-    }, row)
+    }, row) :: TextLabel
 
     refs[names.refText] = text
     refs[names.refRow] = row
@@ -302,7 +336,7 @@ local function createHistory(parent, config, refs, names, rowZIndex, textZIndex)
 end
 
 --// public api
-function View.readAsset(value)
+function View.readAsset(value: unknown)
     local text = type(value) == "string" and value or tostring(value or "")
     text = string.gsub(text, "^rbxassetid://", "")
     
@@ -313,24 +347,24 @@ function View.readAsset(value)
     return ""
 end
 
-function View.corner(parent, radius)
+function View.corner(parent: Instance, radius: UDim | number): UICorner
 	local cornerRadius = if typeof(radius) == "UDim" then radius else UDim.new(0, radius :: number)
 
     return View.make("UICorner", {
         CornerRadius = cornerRadius,
-    }, parent)
+    }, parent) :: UICorner
 end
 
-function View.padding(parent, left, top, right, bottom)
+function View.padding(parent: Instance, left: number, top: number, right: number?, bottom: number?): UIPadding
     return View.make("UIPadding", {
         PaddingBottom = UDim.new(0, bottom or top),
         PaddingRight = UDim.new(0, right or left),
         PaddingLeft = UDim.new(0, left),
         PaddingTop = UDim.new(0, top),
-    }, parent)
+    }, parent) :: UIPadding
 end
 
-function View.setShadowBounds(shadow, frame)
+function View.setShadowBounds(shadow: GuiObject?, frame: GuiObject?)
 	if typeof(shadow) ~= "Instance" or not shadow:IsA("GuiObject") then
 		return
 	end
@@ -349,7 +383,7 @@ function View.setShadowBounds(shadow, frame)
     shadow.AnchorPoint = frame.AnchorPoint
 end
 
-function View.richSuggestion(text, matchText, config)
+function View.richSuggestion(text: string, matchText: string, config: Types.Config)
     local fullText = tostring(text or "")
     
     if type(matchText) ~= "string" or matchText == "" then
@@ -357,7 +391,7 @@ function View.richSuggestion(text, matchText, config)
     end
 
     local startIndex, endIndex = string.find(string.lower(fullText), string.lower(matchText), 1, true)
-    if not startIndex then
+    if not startIndex or not endIndex then
         return Imports.Text.richEscape(fullText)
     end
 
@@ -377,7 +411,7 @@ function View.richSuggestion(text, matchText, config)
     )
 end
 
-function View.clearSuggestionConnections(session)
+function View.clearSuggestionConnections(session: LiveSession)
     for _, connection in session.suggestionConnections or {} do
         if connection and connection.Connected then
             connection:Disconnect()
@@ -387,7 +421,7 @@ function View.clearSuggestionConnections(session)
     session.suggestionConnections = {}
 end
 
-function View.createTree(session, gui)
+function View.createTree(session: LiveSession, gui: ScreenGui)
     local config = session.config
     local colors = config.color
     local panel = config.panel
@@ -413,7 +447,7 @@ function View.createTree(session, gui)
         Size = UDim2.fromOffset(startWidth, pillHeight),
         
         Name = "TerminalRoot",
-    }, gui)
+    }, gui) :: Frame
 
     refs.root = root
 
@@ -430,7 +464,7 @@ function View.createTree(session, gui)
         Size = UDim2.fromOffset(startWidth, 0),
 
         Name = "SecondTerminalRoot",
-    }, gui)
+    }, gui) :: Frame
 
     refs.secondRoot = secondRoot
 
@@ -465,7 +499,7 @@ function View.createTree(session, gui)
         ClipsDescendants = true,
         
         Name = "SuggList",
-    }, root)
+    }, root) :: ScrollingFrame
 
     View.corner(suggList, panel.suggestionRadius or 10)
 
@@ -517,7 +551,7 @@ function View.createTree(session, gui)
         
         Text = "",
         Name = "AddChatPill",
-    }, root)
+    }, root) :: TextButton
 
     refs.addChatPill = addChat
 
@@ -546,7 +580,7 @@ function View.createTree(session, gui)
 
         Name = "AddChatIcon",
         Size = UDim2.fromOffset(18, 18),
-    }, addChat)
+    }, addChat) :: ImageLabel
 
     refs.addChatText = View.make("TextLabel", {
         BackgroundTransparency = 1,
@@ -565,7 +599,7 @@ function View.createTree(session, gui)
         TextColor3 = colors.promptText,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextYAlignment = Enum.TextYAlignment.Center,
-    }, addChat)
+    }, addChat) :: TextLabel
 
     local second, secondCorner = createPill(secondRoot, config, "SecondPill", startWidth, 0, 29, false)
 
@@ -594,14 +628,14 @@ function View.createTree(session, gui)
    
         Text = "",
         Name = "PillClickTarget",
-    }, root)
+    }, root) :: TextButton
 
     refs.pillBtn = clickTarget
 
     return root
 end
 
-function View.pointIn(frame, point)
+function View.pointIn(frame: GuiObject?, point: Vector2)
     if typeof(frame) ~= "Instance" or not frame:IsA("GuiObject") or not frame.Visible then
         return false
     end

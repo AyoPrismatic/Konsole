@@ -1,9 +1,11 @@
 {
-	"passed": 25,
+	"passed": 27,
 	"failed": 0,
 	"known_failures": 0,
 	"tests": [
 		{"id": "suggestions/fuzzy-score", "status": "pass"},
+		{"id": "suggestions/edit-distance", "status": "pass"},
+		{"id": "suggestions/registry", "status": "pass"},
 		{"id": "arguments/tokenize", "status": "pass"},
 		{"id": "arguments/parse", "status": "pass"},
 		{"id": "arguments/players", "status": "pass"},

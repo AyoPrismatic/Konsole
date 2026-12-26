@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 
 --[[
 	@name dispatch
@@ -384,6 +385,7 @@ if Imports.RunService:IsClient() then
 		repeat
 			bridge = ensureDefinitionsRemote()
 		until bridge
+		assert(bridge)
 
 		bridge.OnClientEvent:Connect(function(list: any)
 			if type(list) ~= "table" then

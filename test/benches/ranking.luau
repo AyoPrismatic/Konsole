@@ -1,4 +1,6 @@
---!nocheck
+--!strict
+--!optimize 2
+
 -- A/B bench of suggestion ranking, medians: BASE=<directory with another copy of src> vs src.
 -- From the repo root: `BASE=<dir> lune run test/benches/ranking [case filter]`.
 -- Before timing, it checks that both copies rank every query the same way.
@@ -35,7 +37,7 @@ end
 local typing = { "s", "se", "set", "sett", "setti", "settim", "settime", "e", "te", "tme", "zz" }
 
 if not process.env.BASE then
-	warn("BASE is unset. Both sides use src, so this run measures timing noise only.")
+	print("BASE is unset. Both sides use src, so this run measures timing noise only.")
 end
 local base, now = { src = process.env.BASE or "src" }, { src = "src" }
 for _, case in { { tied, { "c", "cmd", "cmd0", "d0", "9" } }, { mixed, typing } } do

@@ -1,3 +1,6 @@
+--!strict
+--!optimize 2
+
 --[[
 	@name reveal
 	@author driftingAurora, dullflowerr, alias; kioukaii
@@ -5,6 +8,9 @@
 ]]
 
 --// imports
+local Types = require("../../../../types/uiTypes")
+type LiveSession = Types.LiveSession
+
 local Imports = {
 	Placement = require("../../elements/misc/placement"),
 	Math = require("../math"),
@@ -13,7 +19,7 @@ local Imports = {
 local Tween = Imports.Math.tween
 
 --// locals
-local function savedPosition(session, key, root)
+local function savedPosition(session: LiveSession, key: "rootPosition" | "secondRootPosition", root: Frame)
 	local position = session[key]
 	return typeof(position) == "UDim2" and position or root.Position
 end
@@ -21,7 +27,7 @@ end
 --// public api
 local Reveal = {}
 
-function Reveal.prepare(session)
+function Reveal.prepare(session: LiveSession)
 	local refs = session.refs
     local motion = session.config.motion
     
@@ -64,7 +70,7 @@ function Reveal.prepare(session)
     refs.SecondPrompt.TextTransparency = 1
 end
 
-function Reveal.open(session)
+function Reveal.open(session: LiveSession)
 	local refs = session.refs
     local motion = session.config.motion
     
@@ -144,7 +150,7 @@ function Reveal.open(session)
 	}, motion.textFadeTime)
 end
 
-function Reveal.close(session)
+function Reveal.close(session: LiveSession)
 	local refs = session.refs
     local motion = session.config.motion
     

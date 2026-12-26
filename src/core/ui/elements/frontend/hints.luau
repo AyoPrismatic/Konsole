@@ -1,3 +1,6 @@
+--!strict
+--!optimize 2
+
 --[[
 	@name hints
 	@author driftingAurora, dullflowerr, alias; kioukaii
@@ -19,12 +22,13 @@ local Imports = {
 }
 
 local Types = require("../../../../types/uiTypes")
+type LiveSession = Types.LiveSession
 
 type Chip = Types.HintChip
 type ActiveChip = Types.ActiveHintChip
 
 --// locals
-local function hintRowFor(self, channel): Frame?
+local function hintRowFor(self: LiveSession, channel: number): Frame?
 	local row = channel == 2 and self.refs.SecondHintRow or self.refs.HintRow
 
 	if typeof(row) == "Instance" and row:IsA("Frame") then
@@ -34,7 +38,7 @@ local function hintRowFor(self, channel): Frame?
 	return nil
 end
 
-local function mainInputFor(self, channel): TextBox?
+local function mainInputFor(self: LiveSession, channel: number): TextBox?
 	local input = channel == 2 and self.refs.SecondInputBox or self.refs.InputBox
 
 	if typeof(input) == "Instance" and input:IsA("TextBox") then
@@ -44,18 +48,18 @@ local function mainInputFor(self, channel): TextBox?
 	return nil
 end
 
-local function measureWidth(config, text)
+local function measureWidth(config: Types.Config, text: string)
 	local size =
 		Imports.TextService:GetTextSize(text, config.layout.textSize, config.font.mono, Vector2.new(100000, 100000))
 
 	return size.X
 end
 
-local function hintGap(config)
+local function hintGap(config: Types.Config)
 	return math.floor((measureWidth(config, "a a") - measureWidth(config, "aa")) * 0.5)
 end
 
-local function valueWidth(config, text)
+local function valueWidth(config: Types.Config, text: string)
 	if text == "" then
 		return 0
 	end
@@ -69,7 +73,7 @@ local function valueWidth(config, text)
 	return full - dot
 end
 
-local function textOffset(self, channel)
+local function textOffset(self: LiveSession, channel: number)
 	local input = mainInputFor(self, channel)
 	local config = self.config
 
@@ -84,7 +88,7 @@ local function textOffset(self, channel)
 	return measureWidth(config, text) + gap
 end
 
-local function argLabel(arg, index)
+local function argLabel(arg: Types.Argument, index: number)
 	local name = tostring(arg.name or ("arg" .. index))
 	local typeName = string.lower(tostring(arg.type or "string"))
 	local optional = arg.required == false or arg.default ~= nil
@@ -92,12 +96,12 @@ local function argLabel(arg, index)
 	return optional and (name .. "?") or name, typeName
 end
 
-local function fixedTokenArg(arg)
+local function fixedTokenArg(arg: Types.Argument)
 	local typeName = string.lower(tostring(arg.type or "string"))
 	return typeName == "number" or typeName == "boolean"
 end
 
-local function argValid(arg, text)
+local function argValid(arg: Types.Argument, text: string)
 	text = Imports.Text.trim(text)
 	if text == "" then
 		return true
@@ -119,12 +123,12 @@ end
 --// public api
 local Hints = {}
 
-function Hints.attach(Session)
-	function Session:setSchemas(map)
+function Hints.attach(Session: Types.HintsMethods)
+	function Session.setSchemas(self: LiveSession, map: Types.Schemas)
 		self.argSchemas = type(map) == "table" and map or {}
 	end
 
-	function Session:commandContext(text)
+	function Session.commandContext(self: LiveSession, text: string)
 		local schemas = type(self.argSchemas) == "table" and self.argSchemas or {}
 		local tokens = Imports.Arguments.tokenize(text)
 
@@ -180,7 +184,7 @@ function Hints.attach(Session)
 		}
 	end
 
-	function Session:clearHintChips(channel)
+	function Session.clearHintChips(self: LiveSession, channel: number)
 		for _, connection in self.hintConnections[channel] or {} do
 			if connection and connection.Connected then
 				connection:Disconnect()
@@ -203,7 +207,7 @@ function Hints.attach(Session)
 		self.hintKey[channel] = nil
 	end
 
-	function Session:hideHints(channel)
+	function Session.hideHints(self: LiveSession, channel: number?)
 		local channels = channel and { channel } or { 1, 2 }
 
 		for _, target in channels do
@@ -231,7 +235,7 @@ function Hints.attach(Session)
 		end
 	end
 
-	function Session:styleChips(channel)
+	function Session.styleChips(self: LiveSession, channel: number)
 		local colors = self.config.color
 
 		local chips = (self.channelChips[channel] or {}) :: { Chip }
@@ -247,7 +251,7 @@ function Hints.attach(Session)
 		end
 	end
 
-	function Session:renderHints(channel, args)
+	function Session.renderHints(self: LiveSession, channel: number, args: { Types.Argument })
 		self:clearHintChips(channel)
 
 		local row = hintRowFor(self, channel)
@@ -272,11 +276,11 @@ function Hints.attach(Session)
 			rowLayout.Padding = UDim.new(0, hintGap(config))
 		end
 
-		local function track(connection)
+		local function track(connection: RBXScriptConnection)
 			table.insert(self.hintConnections[channel], connection)
 		end
 
-		local function focusOnInput(input, index)
+		local function focusOnInput(input: InputObject, index: number)
 			if
 				input.UserInputType ~= Enum.UserInputType.MouseButton1
 				and input.UserInputType ~= Enum.UserInputType.Touch
@@ -290,7 +294,7 @@ function Hints.attach(Session)
 		for index, arg in args do
 			local name, typeName = argLabel(arg, index)
 
-			local frame = Imports.View.make("Frame", {
+			local frame: Frame = Imports.View.make("Frame", {
 
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
@@ -314,7 +318,7 @@ function Hints.attach(Session)
 				Padding = UDim.new(0, hintGap(config)),
 			}, frame)
 
-			local nameLabel = Imports.View.make("TextLabel", {
+			local nameLabel: TextLabel = Imports.View.make("TextLabel", {
 
 				BackgroundTransparency = 1,
 				TextTransparency = 1,
@@ -335,7 +339,7 @@ function Hints.attach(Session)
 				Size = UDim2.fromOffset(0, panel.hintHeight or 20),
 			}, frame) :: TextLabel
 
-			local box = Imports.View.make("TextBox", {
+			local box: TextBox = Imports.View.make("TextBox", {
 
 				PlaceholderColor3 = colors.hintGhost or colors.mutedText,
 
@@ -456,7 +460,7 @@ function Hints.attach(Session)
 		end
 	end
 
-	function Session:focusedChip()
+	function Session.focusedChip(self: LiveSession)
 		for channel, rawChips in self.channelChips or {} do
 			for index, chip in rawChips :: { Chip } do
 				if chip.box:IsFocused() then
@@ -477,14 +481,14 @@ function Hints.attach(Session)
 		return nil
 	end
 
-	function Session:revealHints(channel)
+	function Session.revealHints(self: LiveSession, channel: number)
 		for _, chip in (self.channelChips[channel] or {}) :: { Chip } do
 			Imports.Hint.text(self, chip.name, 0)
 			Imports.Hint.text(self, chip.box, 0)
 		end
 	end
 
-	function Session:showHints(channel, ctx)
+	function Session.showHints(self: LiveSession, channel: number, ctx: Types.CommandContext)
 		local row = hintRowFor(self, channel)
 		local offset = textOffset(self, channel)
 
@@ -511,7 +515,7 @@ function Hints.attach(Session)
 		self:styleChips(channel)
 	end
 
-	function Session:focusChip(channel, index)
+	function Session.focusChip(self: LiveSession, channel: number, index: number)
 		local chips = self.channelChips[channel] :: { Chip }?
 		if not chips or #chips == 0 then
 			return
@@ -553,7 +557,7 @@ function Hints.attach(Session)
 		self:updateSuggestions(box.Text)
 	end
 
-	function Session:moveArgument(delta, force)
+	function Session.moveArgument(self: LiveSession, delta: number, force: boolean?)
 		if not self.structured[self.activeChannel] then
 			return false
 		end
@@ -627,7 +631,7 @@ function Hints.attach(Session)
 		return false
 	end
 
-	function Session:ensureStructured(channel)
+	function Session.ensureStructured(self: LiveSession, channel: number)
 		if self.structured[channel] then
 			return
 		end
@@ -653,7 +657,7 @@ function Hints.attach(Session)
 		end
 	end
 
-	function Session:enterStructured(channel, ctx)
+	function Session.enterStructured(self: LiveSession, channel: number, ctx: Types.CommandContext)
 		local input = mainInputFor(self, channel)
 
 		self.commandWord[channel] = ctx.command
@@ -695,14 +699,14 @@ function Hints.attach(Session)
 		self:focusChip(channel, ctx.activeIndex)
 	end
 
-	function Session:releaseActiveChip(channel)
+	function Session.releaseActiveChip(self: LiveSession, channel: number)
 		if self.activeChip and self.activeChip.channel == channel then
 			self.activeChip = nil
 			self:styleChips(channel)
 		end
 	end
 
-	function Session:exitStructured(channel)
+	function Session.exitStructured(self: LiveSession, channel: number)
 		self.structured[channel] = false
 		self.commandWord[channel] = nil
 
@@ -718,7 +722,7 @@ function Hints.attach(Session)
 		end
 	end
 
-	function Session:assembleCommand(channel)
+	function Session.assembleCommand(self: LiveSession, channel: number)
 		local input = mainInputFor(self, channel)
 
 		if not self.structured[channel] then
@@ -738,7 +742,7 @@ function Hints.attach(Session)
 		return table.concat(parts, " ")
 	end
 
-	function Session:markCommandValidity(channel, text)
+	function Session.markCommandValidity(self: LiveSession, channel: number, text: string)
 		local input = mainInputFor(self, channel)
 
 		if not input then
@@ -758,7 +762,7 @@ function Hints.attach(Session)
 		Imports.Hint.tint(self, input, known and self.config.color.inputText or self.config.color.errorText)
 	end
 
-	function Session:onCommandText(channel, text)
+	function Session.onCommandText(self: LiveSession, channel: number, text: string)
 		if not self.isExpanded then
 			return
 		end

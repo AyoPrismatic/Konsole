@@ -1,17 +1,18 @@
---!nocheck
+--!strict
+--!optimize 2
+
 -- Konsole spec. Run from the repo root: `lune run test/spec` (optional arg: id filter). There is no upstream suite. The
 -- window runs on fake instances (test/setup.luau), real layout and input need Studio. Results: test/tests.json.
 
 local H = require("./harness")
 local load = require("./setup")
-local test, known, eq, deepEq, throws = H.test, H.known, H.eq, H.deepEq, H.throws
+local test, eq, deepEq = H.test, H.eq, H.deepEq
 local task = H.task
 local Players = H.services.Players
-local Enum = H.globals.Enum
 
 load(true) -- reads the files, which can't be done inside a test
 
-local function player(name, id, display)
+local function player(name: string, id: number, display: string?)
 	local old = Players:FindFirstChild(name)
 	if old then
 		return old
@@ -22,7 +23,7 @@ local function player(name, id, display)
 end
 local function client()
 	local Konsole = load(false)
-	return Konsole, H.localPlayer.PlayerGui
+	return Konsole, assert(H.localPlayer).PlayerGui
 end
 local function gui(playerGui)
 	return playerGui:FindFirstChild("Konsole")
@@ -46,6 +47,38 @@ test("suggestions/fuzzy-score", function()
 	eq(Text.fuzzyScore("abcde", "abc abcd"), 16)
 	eq(Text.fuzzyScore("abcde z", "abcd abcdefgh z"), 18 + 28)
 	eq(Text.fuzzyScore("abcde z", "abcd zzz ABCDE"), 28 + 18)
+end)
+
+test("suggestions/edit-distance", function()
+	-- The public distance remains exact even when the fuzzy result is below its cutoff.
+	eq(Text.editDistance(nil, "ABC"), 3)
+	eq(Text.editDistance("KiTTeN", "sitting"), 3)
+	eq(Text.editDistance("sitting", "kitten"), 3)
+	eq(Text.editDistance("a\0b", "a\0c"), 1)
+	eq(Text.editDistance("\195\169", "e"), 2)
+	eq(Text.fuzzyScore("abcde", "acbde"), 10)
+	eq(Text.fuzzyScore("abcde", "abXYZ"), 0)
+	eq(Text.fuzzyScore("abcde", "abxcde"), 16)
+	eq(Text.fuzzyScore("abcde", "axbcdyE"), 10)
+	eq(Text.fuzzyScore("abcde", "xbcde abcde"), 75)
+	local stem = string.rep("a", 128)
+	eq(Text.fuzzyScore(stem .. "bc", stem .. "xy"), 10)
+	eq(Text.fuzzyScore(stem .. "bc", "x" .. stem .. "xy"), 0)
+end)
+
+test("suggestions/registry", function()
+	local registry = load(true).Kommand
+	registry.define({ name = "Zone", aliases = { "Z", "z" }, args = {
+		{ suggestions = { "Summer", "SUMMER", "Blue Sky" } },
+	} })
+	registry.define({ name = "Area", aliases = { "Z" }, args = {
+		{ suggestions = { "spring" } },
+	} })
+	registry.define({ name = "Time", aliases = { "t" } })
+	deepEq(registry.suggestions(), {
+		"area", "area spring", "t", "time", "z", 'z "Blue Sky"', "z spring", "z Summer",
+		"zone", 'zone "Blue Sky"', "zone Summer",
+	})
 end)
 
 test("arguments/tokenize", function()
@@ -171,7 +204,7 @@ test("window/show-hide-toggle", function()
 	Konsole.destroy()
 end)
 
-local function controller(Konsole, playerGui, run)
+local function controller(Konsole: { [string]: any }, _playerGui, run: ((string) -> any)?)
 	local c = Konsole.create()
 	c:bindRun(run or function(text)
 		return { ok = true, message = `ran {text}` }
@@ -258,6 +291,9 @@ test("window/suggestion-ranking", function()
 		"  BaN",
 		{ "BAN", "ban all", "bana", "banB", "bank", short, long, "bank vault", "unban", "tp ban", "bam" }
 	)
+	-- The last entry can break an otherwise sorted run, including a case-insensitive tie.
+	ranks({ "cmdC", "cmdB", "cmdA" }, "cmd", { "cmdA", "cmdB", "cmdC" })
+	ranks({ "CmdB", "CmdC", "cmda" }, "cmd", { "cmda", "CmdB", "CmdC" })
 	ranks({ "tp", "atp me", "TP Mom", "tp max", "tp me" }, "tp m", { "tp me", "tp max", "TP Mom", "atp me", "tp" })
 	ranks({ "players", "layer", "kick player", "player", "flyer", "xplyerx" }, "plyer", { "xplyerx", "flyer", "player", "layer", "players" })
 
@@ -311,7 +347,7 @@ end)
 
 test("bug/watchers-of-destroyed-clients", function()
 	local Konsole = client()
-	local weak = setmetatable({}, { __mode = "k" })
+	local weak = setmetatable({} :: { [any]: boolean }, { __mode = "k" })
 	for _ = 1, 10 do
 		Konsole.setEnabled(true)
 		weak[Konsole.Kommand.watch(function() end) or {}] = nil

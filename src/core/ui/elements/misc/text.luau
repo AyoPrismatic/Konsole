@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 
 --[[
 	@name text
@@ -61,29 +62,53 @@ function Text.lineCount(text: any): number
     return #Text.linesOf(text)
 end
 
-function Text.editDistance(a: any, b: any): number
-    local right = string.lower(stringValue(b))
-    local left = string.lower(stringValue(a))
+-- Inputs are already lowercase. Fuzzy matches only need distances up to the
+-- cutoff, so keep one row and visit only cells within that many edits.
+@native
+local function distance(left: string, right: string, limit: number): number
+    if #right > #left then
+        left, right = right, left
+    end
+    local width = #right
+    if width == 0 then
+        return #left
+    end
 
-    local previous: { number } = {}
-
-    for index = 1, #right + 1 do
-        previous[index] = index - 1
+    local outside = limit + 1
+    local row = table.create(width + 1, outside)
+    for j = 0, math.min(width, limit) do
+        row[j + 1] = j
     end
 
     for i = 1, #left do
-        local current: { number } = { i }
-        local aChar = string.sub(left, i, i)
+        local first = math.max(1, i - limit)
+        local diagonal = row[first]
+        local current = if first == 1 then i else outside
+        row[first] = current
+        local best = current
+        local byte = string.byte(left, i)
 
-        for j = 1, #right do
-            local cost = aChar == string.sub(right, j, j) and 0 or 1
-            current[j + 1] = math.min(previous[j + 1] + 1, current[j] + 1, previous[j] + cost)
+        for j = first, math.min(width, i + limit) do
+            local above = row[j + 1]
+            local cost = if byte == string.byte(right, j) then 0 else 1
+            current = math.min(above + 1, current + 1, diagonal + cost)
+            diagonal = above
+            row[j + 1] = current
+            best = math.min(best, current)
         end
-        
-        previous = current
+
+        if best > limit then
+            return outside
+        end
     end
 
-    return previous[#right + 1] or 0
+    return row[width + 1]
+end
+
+function Text.editDistance(a: any, b: any): number
+    local right = string.lower(stringValue(b))
+    local left = string.lower(stringValue(a))
+    return distance(left, right, math.max(#left, #right))
 end
 
 function Text.fuzzyScore(query: any, candidate: any): number
@@ -94,12 +119,9 @@ function Text.fuzzyScore(query: any, candidate: any): number
         return 0
     end
     
-    if string.find(c, q, 1, true) == 1 then
-        return 100
-    end
-    
-    if string.find(c, q, 1, true) then
-        return 75
+    local match = string.find(c, q, 1, true)
+    if match then
+        return if match == 1 then 100 else 75
     end
 
     local score = 0
@@ -118,10 +140,10 @@ function Text.fuzzyScore(query: any, candidate: any): number
                 
             -- Each edit changes the length by at most one byte.
             elseif best < 16 and math.abs(#queryWord - #candidateWord) <= maxDistance then
-                local distance = Text.editDistance(queryWord, candidateWord)
-                if distance <= 1 then
+                local edits = distance(queryWord, candidateWord, maxDistance)
+                if edits <= 1 then
                     best = 16
-                elseif distance <= maxDistance then
+                elseif edits <= maxDistance then
                     best = math.max(best, 10)
                 end
             end

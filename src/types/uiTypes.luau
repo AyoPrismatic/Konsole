@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 
 --[[
 	@name uiTypes
@@ -83,6 +84,7 @@ export type PanelGroup = {
 
 	historyLineHeight: number,
 	suggestionHeight: number,
+	hintHeight: number?,
 	suggestionRadius: number,
 
 	viewportTopInset: number,
@@ -216,6 +218,18 @@ export type MouseUnlockSetter = (boolean) -> ()
 export type Runner = (string) -> unknown
 
 export type SessionSnapshot = {
+	history: { HistoryItem }?,
+	secondHistory: { HistoryItem }?,
+	commandHistory: { { string } }?,
+	hasOutput: boolean?,
+	hasSecondOutput: boolean?,
+	secondDetached: boolean?,
+	hasSecondChat: boolean?,
+	activeChannel: number?,
+	autoScroll: { boolean }?,
+	scroll: { number }?,
+	inputText: { string }?,
+	width: number?,
 	secondPosition: UDim2?,
 	position: UDim2?,
 }
@@ -224,9 +238,9 @@ export type Session = {
 	bindSubmit: (Session, (string, number) -> ()) -> (),
 	bindCloseRequest: (Session, () -> ()) -> (),
 
-	appendResult: (Session, RenderResult, number) -> (),
+	appendResult: (Session, RenderResult, number, HistoryItem?) -> (),
 	restoreSnapshot: (Session, SessionSnapshot?) -> (),
-	appendPending: (Session, string, number) -> (),
+	appendPending: (Session, string, number) -> HistoryItem,
 
 	setSuggestions: (Session, { string }) -> (),
 	setSchemas: (Session, Schemas) -> (),
@@ -394,5 +408,179 @@ export type ScrollState = {
 }
 
 export type Client = Controller
+
+-- Internal state shared by the session and its UI mixins.
+export type Argument = Types.Argument
+export type CommandContext = {
+	trailingSpace: boolean,
+	hasArgs: boolean,
+	tokens: { string },
+	activeIndex: number,
+	argMode: boolean,
+	command: string?,
+	glued: string?,
+	word: string,
+	args: { Argument },
+}
+
+export type SessionState = {
+	refs: SessionRefs,
+	config: Config,
+	connections: { RBXScriptConnection },
+	onCloseRequest: (() -> ())?,
+	onSubmit: ((string, number) -> ())?,
+
+	activeChannel: number,
+	isDestroying: boolean,
+	isExpanded: boolean,
+	isClosing: boolean,
+	hasOutput: boolean,
+	hasSecondOutput: boolean,
+	hasSecondChat: boolean,
+	secondClosingToAdd: boolean,
+	secondDetached: boolean,
+	addChatHover: boolean,
+	placeholderVisible: { boolean? },
+
+	argSchemas: Schemas,
+	activeChip: ActiveHintChip?,
+	clearedArgument: TextBox?,
+	hintToken: number,
+	hintKey: { string? },
+	hintConnections: { { RBXScriptConnection } },
+	channelChips: { { HintChip } },
+	commandWord: { string? },
+	structured: { boolean },
+
+	history: { HistoryItem },
+	secondHistory: { HistoryItem },
+	historyDirty: { boolean },
+	historyVersion: { number },
+	renderedVersion: { number },
+	lineCache: { { DisplayLine } },
+	measuredLineHeight: number?,
+	commandHistory: { { string } },
+	commandHistoryIndex: { number? },
+	recallingCommand: { boolean? },
+	commandDraft: { string? },
+
+	suggestionSource: { string },
+	suggestionConnections: { RBXScriptConnection },
+	currentSuggestions: { string },
+	selectedSuggestion: number?,
+	suggestionsHiding: boolean,
+	suggestionQuery: string,
+	suggestToken: number,
+	acceptGuard: boolean?,
+
+	autoScroll: { boolean },
+	savedScroll: { number },
+	scrollSyncToken: { number },
+	syncingScroll: { boolean? },
+	refreshMeasuredToken: { number },
+	rootPosition: UDim2?,
+	secondRootPosition: UDim2?,
+	layoutTargetWidth: number?,
+	secondLayoutTargetWidth: number?,
+	secondShadowHiding: boolean,
+	stackShadowHiding: boolean,
+	widthRefreshToken: number,
+	secondWidthRefreshToken: number,
+	restoredWidth: number?,
+	queuedWidth: number?,
+	secondQueuedWidth: number?,
+	layoutSeq: number,
+}
+
+export type HintsMethods = {
+	setSchemas: (LiveSession, Schemas) -> (),
+	commandContext: (LiveSession, string) -> CommandContext,
+	clearHintChips: (LiveSession, number) -> (),
+	hideHints: (LiveSession, number?) -> (),
+	styleChips: (LiveSession, number) -> (),
+	renderHints: (LiveSession, number, { Argument }) -> (),
+	focusedChip: (LiveSession) -> ActiveHintChip?,
+	revealHints: (LiveSession, number) -> (),
+	showHints: (LiveSession, number, CommandContext) -> (),
+	focusChip: (LiveSession, number, number) -> (),
+	moveArgument: (LiveSession, number, boolean?) -> boolean,
+	ensureStructured: (LiveSession, number) -> (),
+	enterStructured: (LiveSession, number, CommandContext) -> (),
+	releaseActiveChip: (LiveSession, number) -> (),
+	exitStructured: (LiveSession, number) -> (),
+	assembleCommand: (LiveSession, number) -> string,
+	markCommandValidity: (LiveSession, number, string) -> (),
+	onCommandText: (LiveSession, number, string) -> (),
+}
+
+export type PanelMethods = {
+	channelState: (LiveSession, number) -> ({ HistoryItem }, ScrollingFrame?, TextLabel?),
+	markHistoryDirty: (LiveSession, number) -> (),
+	saveScroll: (LiveSession) -> (),
+	historyLines: (LiveSession, number) -> { DisplayLine },
+	lineHeight: (LiveSession) -> number,
+	rawHistoryHeight: (LiveSession, number) -> number,
+	historyLimit: (LiveSession, number) -> number,
+	historyHeight: (LiveSession, number) -> number,
+	visibleLineRange: (LiveSession, number, number?) -> (number, number),
+	renderHistory: (LiveSession, number) -> (),
+	syncScroll: (LiveSession, number) -> (),
+	syncScrollSoon: (LiveSession, number, number?) -> (),
+	historyWidth: (LiveSession, number) -> number,
+	contentWidth: (LiveSession, number) -> number,
+	activeWidth: (LiveSession, number?) -> number,
+	syncWidths: (LiveSession, number) -> (),
+	syncSecondWidth: (LiveSession, number) -> (),
+	queueWidthRefresh: (LiveSession, number?) -> (),
+	queueVisibleWidthRefresh: (LiveSession, number?) -> (),
+	mainHeight: (LiveSession) -> number,
+	secondHeight: (LiveSession) -> number,
+	stackExtra: (LiveSession) -> number,
+	addChatWidth: (LiveSession, number?) -> number,
+	setAddChatHover: (LiveSession, boolean) -> (),
+	updateShadows: (LiveSession) -> (),
+	layoutStack: (LiveSession, number?, number?) -> (),
+}
+
+export type SuggestionsMethods = {
+	placeSuggestions: (LiveSession) -> (),
+	refreshMeasured: (LiveSession, number) -> (),
+	suggestionsFor: (LiveSession, string) -> { string },
+	resolveSuggestions: (LiveSession, string) -> ({ string }, string),
+	hideSuggestions: (LiveSession) -> (),
+	syncSelection: (LiveSession) -> (),
+	moveSelection: (LiveSession, number) -> boolean,
+	updateSuggestions: (LiveSession, string) -> (),
+	applySuggestion: (LiveSession, unknown) -> boolean,
+	acceptSuggestion: (LiveSession) -> boolean,
+}
+
+export type SessionMethods = {
+	activeInput: (LiveSession) -> TextBox?,
+	bindSubmit: (LiveSession, (string, number) -> ()) -> (),
+	bindCloseRequest: (LiveSession, () -> ()) -> (),
+	setSuggestions: (LiveSession, { string }) -> (),
+	setPlaceholder: (LiveSession, number, boolean) -> (),
+	pushCommandHistory: (LiveSession, number, string) -> (),
+	recallCommand: (LiveSession, number) -> boolean,
+	submit: (LiveSession, number?) -> (),
+	expand: (LiveSession) -> (),
+	collapse: (LiveSession) -> (),
+	focus: (LiveSession) -> (),
+	getCursorTarget: (LiveSession) -> GuiObject?,
+	clear: (LiveSession, number?) -> (),
+	closeSecond: (LiveSession) -> (),
+	snapshot: (LiveSession) -> SessionSnapshot,
+	restoreSnapshot: (LiveSession, SessionSnapshot?) -> (),
+	appendPending: (LiveSession, string, number) -> HistoryItem,
+	appendResult: (LiveSession, RenderResult, number, HistoryItem?) -> (),
+	destroy: (LiveSession) -> (),
+}
+
+export type SessionClass = HintsMethods & PanelMethods & SuggestionsMethods & SessionMethods & {
+	__index: SessionClass,
+	new: (ScreenGui, Config, UDim2?, UDim2?) -> LiveSession?,
+}
+export type LiveSession = SessionState & SessionClass
 
 return {}

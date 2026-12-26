@@ -1,3 +1,6 @@
+--!strict
+--!optimize 2
+
 --[[
 	@name session
 	@author driftingAurora, dullflowerr, alias; kioukaii
@@ -29,6 +32,7 @@ local Imports = {
 }
 
 local Types = require("../../../../types/uiTypes")
+type LiveSession = Types.LiveSession
 
 type Refs = Types.SessionRefs
 
@@ -48,11 +52,11 @@ local Tween = Imports.Tween
 local View = Imports.View
 local Text = Imports.Text
 
-local function ch(value)
+local function ch(value: unknown)
 	return value == 2 and 2 or 1
 end
 
-local function mainBox(self, channel): TextBox?
+local function mainBox(self: LiveSession, channel: number): TextBox?
 	local input = ch(channel) == 2 and self.refs.SecondInputBox or self.refs.InputBox
 
 	if typeof(input) == "Instance" and input:IsA("TextBox") then
@@ -62,7 +66,7 @@ local function mainBox(self, channel): TextBox?
 	return nil
 end
 
-local function placeholder(self, channel): TextLabel?
+local function placeholder(self: LiveSession, channel: number): TextLabel?
 	local label = ch(channel) == 2 and self.refs.SecondPlaceholder or self.refs.Placeholder
 
 	if typeof(label) == "Instance" and label:IsA("TextLabel") then
@@ -72,14 +76,17 @@ local function placeholder(self, channel): TextLabel?
 	return nil
 end
 
-local function clean(value)
+local function clean(value: unknown)
 	return Text.cleanStart((string.gsub(tostring(value or ""), "\t", "")))
 end
 
-local function copyHistory(items)
-	local out = {}
+local function copyHistory(items: { Types.HistoryItem }?): { Types.HistoryItem }
+	local out: { Types.HistoryItem } = {}
 
-	for index, item in items or {} do
+	if not items then
+		return out
+	end
+	for index, item in items do
 		out[index] = {
 			wide = item.wide == true,
 			kind = item.kind,
@@ -89,14 +96,14 @@ local function copyHistory(items)
 	return out
 end
 
-local function setDraggingEnabled(self, enabled)
+local function setDraggingEnabled(self: LiveSession, enabled: boolean)
 	local refs = self.refs
 
 	refs.mainDragging.setEnabled(enabled)
 	refs.secondDragging.setEnabled(enabled and self.hasSecondChat)
 end
 
-local function syncAttachedSecond(self)
+local function syncAttachedSecond(self: LiveSession)
 	if self.secondDetached or not self.hasSecondChat then
 		return
 	end
@@ -110,7 +117,7 @@ local function syncAttachedSecond(self)
 	self.secondRootPosition = position
 end
 
-local function detachSecond(self)
+local function detachSecond(self: LiveSession)
 	if self.secondDetached or not self.hasSecondChat then
 		return
 	end
@@ -152,7 +159,7 @@ local function detachSecond(self)
 	Shape.layoutDetachedSecond(self, duration, secondWidth)
 end
 
-local function attachAddChat(self, savedMainPosition)
+local function attachAddChat(self: LiveSession, savedMainPosition: UDim2?)
 	if not self.isExpanded then
 		return
 	end
@@ -180,7 +187,7 @@ local function attachAddChat(self, savedMainPosition)
 	refs.mainDragging.setPosition(rootPosition)
 end
 
-local function setRecall(self, channel, input, text)
+local function setRecall(self: LiveSession, channel: number, input: TextBox, text: string)
 	self:clearHintChips(channel)
 
 	self.recallingCommand[channel] = true
@@ -196,7 +203,7 @@ local function setRecall(self, channel, input, text)
 	end)
 end
 
-local function keyInput(self, input)
+local function keyInput(self: LiveSession, input: InputObject)
 	if not self.isExpanded then
 		return false
 	end
@@ -239,20 +246,21 @@ local function keyInput(self, input)
 	return false
 end
 
-local function inShell(refs, point)
+local function inShell(refs: Types.SessionRefs, point: Vector2)
 	return View.pointIn(refs.pill, point)
 		or View.pointIn(refs.suggList, point)
 		or View.pointIn(refs.secondPill, point)
 		or View.pointIn(refs.addChatPill, point)
 end
 
-local function clickInput(self)
+local function clickInput(self: LiveSession)
 	local refs = self.refs
 	local point = UserInputService:GetMouseLocation()
 
 	if not inShell(refs, point) then
-		if self.config.input.forceclose and Text.callable(self.onCloseRequest) then
-			self.onCloseRequest()
+		local close = self.onCloseRequest
+		if self.config.input.forceclose and close and Text.callable(close) then
+			close()
 		else
 			self:collapse()
 		end
@@ -280,7 +288,7 @@ local function clickInput(self)
 	end
 end
 
-local function bindText(self, input, channel)
+local function bindText(self: LiveSession, input: TextBox, channel: number)
 	return input:GetPropertyChangedSignal("Text"):Connect(function()
 		local text = clean(input.Text)
 		if input.Text ~= text then
@@ -311,7 +319,7 @@ local function bindText(self, input, channel)
 	end)
 end
 
-local function bindInput(self)
+local function bindInput(self: LiveSession)
 	local refs = self.refs
 
 	return UserInputService.InputBegan:Connect(function(input, processed)
@@ -340,7 +348,7 @@ local function bindInput(self)
 	end)
 end
 
-local function scrollHistory(self, input)
+local function scrollHistory(self: LiveSession, input: InputObject)
 	if not self.isExpanded or input.UserInputType ~= Enum.UserInputType.MouseWheel then
 		return
 	end
@@ -348,7 +356,8 @@ local function scrollHistory(self, input)
 	local refs = self.refs
 	local point = UserInputService:GetMouseLocation()
 
-	local channel, row
+	local channel: number
+	local row: ScrollingFrame
 
 	if View.pointIn(refs.secondCommandRow, point) then
 		channel = 2
@@ -389,11 +398,11 @@ local function scrollHistory(self, input)
 	end)
 end
 
-local function bindRefs(self)
+local function bindRefs(self: LiveSession)
 	local refs = self.refs
 	local motion = self.config.motion
 
-	local function track(conn)
+	local function track(conn: RBXScriptConnection)
 		table.insert(self.connections, conn)
 	end
 
@@ -533,7 +542,7 @@ local function bindRefs(self)
 	end))
 end
 
-local function baseState(config)
+local function baseState(config: Types.Config): Types.SessionState
 	return {
 		refs = ({} :: any) :: Refs,
 		config = config,
@@ -616,7 +625,7 @@ local function baseState(config)
 	}
 end
 
-local function append(self, channel, item, after)
+local function append(self: LiveSession, channel: number, item: Types.HistoryItem, after: Types.HistoryItem?)
 	channel = ch(channel)
 
 	if channel == 2 then
@@ -656,19 +665,24 @@ local function append(self, channel, item, after)
 end
 
 --// public api
-local Session = {}
+local Session = {} :: Types.SessionClass
 Session.__index = Session
 
 Imports.Suggestions.attach(Session)
 Imports.Panel.attach(Session)
 Imports.Hints.attach(Session)
 
-function Session.new(gui, config, rootPosition, secondRootPosition)
+function Session.new(
+	gui: ScreenGui,
+	config: Types.Config,
+	rootPosition: UDim2?,
+	secondRootPosition: UDim2?
+): LiveSession?
 	if typeof(gui) ~= "Instance" then
 		return nil
 	end
 
-	local self = setmetatable(baseState(config), Session)
+	local self = setmetatable(baseState(config), Session) :: LiveSession
 
 	if typeof(rootPosition) == "UDim2" then
 		self.rootPosition = rootPosition
@@ -701,7 +715,7 @@ function Session.new(gui, config, rootPosition, secondRootPosition)
 	return self
 end
 
-function Session:activeInput()
+function Session.activeInput(self: LiveSession)
 	local chip = if Text.callable(self.focusedChip) then self:focusedChip() else self.activeChip
 
 	if
@@ -717,19 +731,19 @@ function Session:activeInput()
 	return mainBox(self, self.activeChannel)
 end
 
-function Session:bindSubmit(fn)
+function Session.bindSubmit(self: LiveSession, fn: (string, number) -> ())
 	self.onSubmit = Text.callable(fn) and fn or nil
 end
 
-function Session:bindCloseRequest(fn)
+function Session.bindCloseRequest(self: LiveSession, fn: () -> ())
 	self.onCloseRequest = Text.callable(fn) and fn or nil
 end
 
-function Session:setSuggestions(list)
+function Session.setSuggestions(self: LiveSession, list: { string })
 	local seen = {}
 	local out = {}
 
-	local function push(value)
+	local function push(value: unknown)
 		local text = tostring(value or "")
 
 		if text == "" or seen[text] then
@@ -754,7 +768,7 @@ function Session:setSuggestions(list)
 	self.suggestionSource = out
 end
 
-function Session:setPlaceholder(channel, visible)
+function Session.setPlaceholder(self: LiveSession, channel: number, visible: boolean)
 	channel = ch(channel)
 
 	local label = placeholder(self, channel)
@@ -775,7 +789,7 @@ function Session:setPlaceholder(channel, visible)
 	Suggest.placeholder(self, label, visible)
 end
 
-function Session:pushCommandHistory(channel, text)
+function Session.pushCommandHistory(self: LiveSession, channel: number, text: string)
 	channel = ch(channel)
 	text = tostring(text or "")
 
@@ -797,7 +811,7 @@ function Session:pushCommandHistory(channel, text)
 	self.commandDraft[channel] = nil
 end
 
-function Session:recallCommand(delta)
+function Session.recallCommand(self: LiveSession, delta: number)
 	local channel = ch(self.activeChannel)
 
 	if self.activeChip and self.activeChip.channel then
@@ -821,9 +835,10 @@ function Session:recallCommand(delta)
 		return false
 	end
 
-	local index = self.commandHistoryIndex[channel]
+	local previous = self.commandHistoryIndex[channel]
+	local index: number
 
-	if index == nil then
+	if previous == nil then
 		if delta > 0 then
 			return false
 		end
@@ -831,9 +846,9 @@ function Session:recallCommand(delta)
 		self.commandDraft[channel] = self:assembleCommand(channel)
 		index = #list
 	elseif delta < 0 then
-		index = math.max(1, index - 1)
+		index = math.max(1, previous - 1)
 	else
-		index += 1
+		index = previous + 1
 
 		if index > #list then
 			self.commandHistoryIndex[channel] = nil
@@ -849,7 +864,7 @@ function Session:recallCommand(delta)
 	return true
 end
 
-function Session:submit(channel)
+function Session.submit(self: LiveSession, channel: number?)
 	channel = ch(channel)
 
 	local input = mainBox(self, channel)
@@ -874,8 +889,9 @@ function Session:submit(channel)
 
 	self:hideSuggestions()
 
-	if Text.callable(self.onSubmit) then
-		self.onSubmit(text, channel)
+	local submit = self.onSubmit
+	if submit and Text.callable(submit) then
+		submit(text, channel)
 	end
 
 	task.defer(function()
@@ -885,7 +901,7 @@ function Session:submit(channel)
 	end)
 end
 
-function Session:expand()
+function Session.expand(self: LiveSession)
 	if self.isExpanded or self.isClosing then
 		return
 	end
@@ -952,7 +968,15 @@ function Session:expand()
 	end)
 end
 
-function Session:collapse()
+local function finishCollapse(self: LiveSession)
+	local button = self.refs.pillBtn
+	if not self.isExpanded and typeof(button) == "Instance" and button:IsA("TextButton") then
+		button.Visible = true
+		self.isClosing = false
+	end
+end
+
+function Session.collapse(self: LiveSession)
 	if not self.isExpanded then
 		return
 	end
@@ -999,19 +1023,10 @@ function Session:collapse()
 	self:setPlaceholder(1, empty)
 	Shape.collapse(self)
 
-	task.delay(self.config.motion.collapseSmoothTime, function()
-		if
-			not self.isExpanded
-			and typeof(self.refs.pillBtn) == "Instance"
-			and self.refs.pillBtn:IsA("TextButton")
-		then
-			self.refs.pillBtn.Visible = true
-			self.isClosing = false
-		end
-	end)
+	task.delay(self.config.motion.collapseSmoothTime, finishCollapse, self)
 end
 
-function Session:focus()
+function Session.focus(self: LiveSession)
 	task.defer(function()
 		if self.refs then
 			self:expand()
@@ -1019,7 +1034,7 @@ function Session:focus()
 	end)
 end
 
-function Session:getCursorTarget()
+function Session.getCursorTarget(self: LiveSession)
 	local input = self:activeInput()
 
 	if input and input.Parent and input.Visible then
@@ -1037,7 +1052,7 @@ function Session:getCursorTarget()
 	return nil
 end
 
-function Session:clear(channel)
+function Session.clear(self: LiveSession, channel: number?)
 	if channel == nil then
 		self.renderedVersion = {}
 		self.secondHistory = {}
@@ -1107,7 +1122,7 @@ function Session:clear(channel)
 	end
 end
 
-function Session:closeSecond()
+function Session.closeSecond(self: LiveSession)
 	local wasDetached = self.secondDetached
 	local mainPosition = self.refs.root.Position
 
@@ -1148,11 +1163,11 @@ function Session:closeSecond()
 	self:layoutStack(self.config.motion.collapseSmoothTime or self.config.motion.outputSmoothTime)
 end
 
-function Session:snapshot()
+function Session.snapshot(self: LiveSession)
 	local input = mainBox(self, 1)
 	local secondInput = mainBox(self, 2)
 
-	local function inputText(channel, box)
+	local function inputText(channel: number, box: TextBox?)
 		if not box then
 			return ""
 		end
@@ -1203,7 +1218,7 @@ function Session:snapshot()
 	}
 end
 
-function Session:restoreSnapshot(data)
+function Session.restoreSnapshot(self: LiveSession, data: Types.SessionSnapshot?)
 	if type(data) ~= "table" then
 		return
 	end
@@ -1211,12 +1226,15 @@ function Session:restoreSnapshot(data)
 	self.history = copyHistory(data.history)
 	self.secondHistory = copyHistory(data.secondHistory)
 
-	self.commandHistory = type(data.commandHistory) == "table"
-			and {
-				table.clone(data.commandHistory[1] or {}),
-				table.clone(data.commandHistory[2] or {}),
-			}
-		or { {}, {} }
+	local commands = data.commandHistory
+	if type(commands) == "table" then
+		self.commandHistory = {
+			if commands[1] then table.clone(commands[1]) else {},
+			if commands[2] then table.clone(commands[2]) else {},
+		}
+	else
+		self.commandHistory = { {}, {} }
+	end
 
 	self.commandHistoryIndex = {}
 	self.commandDraft = {}
@@ -1308,8 +1326,8 @@ function Session:restoreSnapshot(data)
 	end)
 end
 
-function Session:appendPending(text, channel)
-	local item = {
+function Session.appendPending(self: LiveSession, text: string, channel: number)
+	local item: Types.HistoryItem = {
 		text = tostring(text or ""),
 		kind = "cmd",
 	}
@@ -1320,7 +1338,12 @@ function Session:appendPending(text, channel)
 end
 
 -- pending: what appendPending returned for the command
-function Session:appendResult(result, channel, pending)
+function Session.appendResult(
+	self: LiveSession,
+	result: Types.RenderResult,
+	channel: number,
+	pending: Types.HistoryItem?
+)
 	append(self, channel, {
 		wide = type(result) == "table" and result.width == "wide",
 
@@ -1329,7 +1352,7 @@ function Session:appendResult(result, channel, pending)
 	}, pending)
 end
 
-function Session:destroy()
+function Session.destroy(self: LiveSession)
 	self.stackShadowHiding = true
 	self.isDestroying = true
 	self.isClosing = true

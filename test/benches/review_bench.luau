@@ -1,11 +1,12 @@
---!nocheck
+--!strict
+--!optimize 2
+
 -- A/B bench, medians: BASE=<directory with another copy of src> vs src. From the repo root:
 -- `BASE=<dir> lune run test/benches/review_bench [case filter]`. Instances are fakes, so the shares are those of the Luau side.
 
 local process = require("@lune/process")
 local H = require("../harness")
 local load = require("../setup")
-local task = H.task
 
 local function commands(n)
 	local list = {}

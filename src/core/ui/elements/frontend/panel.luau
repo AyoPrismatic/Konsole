@@ -1,3 +1,6 @@
+--!strict
+--!optimize 2
+
 --[[
 	@name panel
 	@author driftingAurora, dullflowerr, alias; kioukaii
@@ -5,6 +8,9 @@
 ]]
 
 --// imports
+local Types = require("../../../../types/uiTypes")
+type LiveSession = Types.LiveSession
+
 local Imports = {
     TextService = game:GetService("TextService"),
     Workspace = game:GetService("Workspace"),
@@ -17,7 +23,7 @@ local Imports = {
 }
 
 --// locals
-local function measureText(text, config)
+local function measureText(text: string, config: Types.Config)
     local size = Imports.TextService:GetTextSize(
         text,
 
@@ -30,11 +36,11 @@ local function measureText(text, config)
     return size
 end
 
-local function textGap(config)
+local function textGap(config: Types.Config)
     return math.floor((measureText("a a", config).X - measureText("aa", config).X) * 0.5)
 end
 
-local function guiObject(value): GuiObject?
+local function guiObject(value: unknown): GuiObject?
 	if typeof(value) == "Instance" and value:IsA("GuiObject") then
 		return value
 	end
@@ -42,7 +48,7 @@ local function guiObject(value): GuiObject?
 	return nil
 end
 
-local function frame(value): Frame?
+local function frame(value: unknown): Frame?
 	if typeof(value) == "Instance" and value:IsA("Frame") then
 		return value
 	end
@@ -50,7 +56,7 @@ local function frame(value): Frame?
 	return nil
 end
 
-local function scrollingFrame(value): ScrollingFrame?
+local function scrollingFrame(value: unknown): ScrollingFrame?
 	if typeof(value) == "Instance" and value:IsA("ScrollingFrame") then
 		return value
 	end
@@ -58,7 +64,7 @@ local function scrollingFrame(value): ScrollingFrame?
 	return nil
 end
 
-local function textLabel(value): TextLabel?
+local function textLabel(value: unknown): TextLabel?
 	if typeof(value) == "Instance" and value:IsA("TextLabel") then
 		return value
 	end
@@ -66,7 +72,7 @@ local function textLabel(value): TextLabel?
 	return nil
 end
 
-local function textButton(value): TextButton?
+local function textButton(value: unknown): TextButton?
 	if typeof(value) == "Instance" and value:IsA("TextButton") then
 		return value
 	end
@@ -74,7 +80,7 @@ local function textButton(value): TextButton?
 	return nil
 end
 
-local function imageLabel(value): ImageLabel?
+local function imageLabel(value: unknown): ImageLabel?
 	if typeof(value) == "Instance" and value:IsA("ImageLabel") then
 		return value
 	end
@@ -82,7 +88,7 @@ local function imageLabel(value): ImageLabel?
 	return nil
 end
 
-local function visibleWindow(session, channel)
+local function visibleWindow(session: LiveSession, channel: number)
     local _, row = session:channelState(channel)
     local raw = session:rawHistoryHeight(channel)
 
@@ -108,8 +114,8 @@ end
 --// public api
 local Panel = {}
 
-function Panel.attach(Session)
-    function Session:channelState(channel)
+function Panel.attach(Session: Types.PanelMethods)
+    function Session.channelState(self: LiveSession, channel: number)
         if channel == 2 then
             return self.secondHistory, scrollingFrame(self.refs.secondCommandRow), textLabel(self.refs.secondCommandText)
         end
@@ -117,12 +123,12 @@ function Panel.attach(Session)
         return self.history, scrollingFrame(self.refs.commandRow), textLabel(self.refs.commandText)
     end
 
-    function Session:markHistoryDirty(channel)
+    function Session.markHistoryDirty(self: LiveSession, channel: number)
         self.historyDirty[channel] = true
         self.historyVersion[channel] = (self.historyVersion[channel] or 0) + 1
     end
 
-    function Session:saveScroll()
+    function Session.saveScroll(self: LiveSession)
         for channel = 1, 2 do
 			local _, row = self:channelState(channel)
 
@@ -132,7 +138,7 @@ function Panel.attach(Session)
         end
     end
 
-    function Session:historyLines(channel)
+    function Session.historyLines(self: LiveSession, channel: number)
         if self.lineCache[channel] == nil or self.historyDirty[channel] then
             local items = channel == 2 and self.secondHistory or self.history
 
@@ -143,19 +149,20 @@ function Panel.attach(Session)
         return self.lineCache[channel]
     end
 
-    function Session:lineHeight()
-        if not self.measuredLineHeight then
-            local panel = self.config.panel
-            
-            local measured = measureText("Ag\nAg", self.config)
-            self.measuredLineHeight =
-                math.max(panel.historyLineHeight or panel.commandHeight, math.ceil(measured.Y / 2))
+    function Session.lineHeight(self: LiveSession)
+        local cached = self.measuredLineHeight
+        if cached then
+            return cached
         end
 
-        return self.measuredLineHeight
+        local panel = self.config.panel
+        local measured = measureText("Ag\nAg", self.config)
+        local height = math.max(panel.historyLineHeight or panel.commandHeight, math.ceil(measured.Y / 2))
+        self.measuredLineHeight = height
+        return height
     end
 
-    function Session:rawHistoryHeight(channel)
+    function Session.rawHistoryHeight(self: LiveSession, channel: number)
         local lines = self:historyLines(channel)
 
         if #lines == 0 then
@@ -165,7 +172,7 @@ function Panel.attach(Session)
         return math.max(self.config.panel.commandHeight, #lines * self:lineHeight())
     end
 
-    function Session:historyLimit(channel)
+    function Session.historyLimit(self: LiveSession, channel: number)
         local panel = self.config.panel
         
         local baseLimit = panel.historyMaxHeight or 420
@@ -200,7 +207,7 @@ function Panel.attach(Session)
         return math.max(panel.commandHeight, math.min(baseLimit, available - panel.height))
     end
 
-    function Session:historyHeight(channel)
+    function Session.historyHeight(self: LiveSession, channel: number)
         local rawHeight = self:rawHistoryHeight(channel)
 
         if rawHeight <= 0 then
@@ -210,7 +217,7 @@ function Panel.attach(Session)
         return math.min(rawHeight, self:historyLimit(channel))
     end
 
-    function Session:visibleLineRange(channel, buffer)
+    function Session.visibleLineRange(self: LiveSession, channel: number, buffer: number?)
         local lines = self:historyLines(channel)
         local total = #lines
 
@@ -234,7 +241,7 @@ function Panel.attach(Session)
         return first, last
     end
 
-    function Session:renderHistory(channel)
+    function Session.renderHistory(self: LiveSession, channel: number)
         local _, row, label = self:channelState(channel)
         if not row or not label then
             return
@@ -250,9 +257,12 @@ function Panel.attach(Session)
         local lines = self:historyLines(channel)
 
         local contentName = channel == 2 and "secondHistoryContent" or "historyContent"
-        local content = frame(self.refs[contentName])
+        local existingContent = frame(self.refs[contentName])
+        local content: Frame
 
-        if not content then
+        if existingContent then
+            content = existingContent
+        else
             content = Imports.View.make("Frame", {
 
                 BackgroundTransparency = 1,
@@ -335,7 +345,7 @@ function Panel.attach(Session)
         end
     end
 
-    function Session:syncScroll(channel)
+    function Session.syncScroll(self: LiveSession, channel: number)
         local _, row, label = self:channelState(channel)
         if not row or not label then
             return
@@ -369,7 +379,7 @@ function Panel.attach(Session)
         end)
     end
 
-    function Session:syncScrollSoon(channel, duration)
+    function Session.syncScrollSoon(self: LiveSession, channel: number, duration: number?)
         self.scrollSyncToken[channel] = (self.scrollSyncToken[channel] or 0) + 1
         local token = self.scrollSyncToken[channel]
 
@@ -390,7 +400,7 @@ function Panel.attach(Session)
         end)
     end
 
-    function Session:historyWidth(channel)
+    function Session.historyWidth(self: LiveSession, channel: number)
         local lines = self:historyLines(channel)
 
         if #lines == 0 then
@@ -434,7 +444,7 @@ function Panel.attach(Session)
         return math.ceil(maxTextWidth + (self.config.layout.paddingX * 2) + 10)
     end
 
-    function Session:contentWidth(channel)
+    function Session.contentWidth(self: LiveSession, channel: number)
         channel = channel == 2 and 2 or 1
 
         local input = channel == 2 and self.refs.SecondInputBox or self.refs.InputBox
@@ -479,7 +489,7 @@ function Panel.attach(Session)
         return widest > 0 and math.ceil(widest + (self.config.layout.paddingX or 12) + 16) or 0
     end
 
-    function Session:activeWidth(channel)
+    function Session.activeWidth(self: LiveSession, channel: number?)
         channel = channel == 2 and 2 or 1
         
         local panel = self.config.panel
@@ -519,7 +529,7 @@ function Panel.attach(Session)
     end
 
 
-    function Session:syncWidths(width)
+    function Session.syncWidths(self: LiveSession, width: number)
         local panel = self.config.panel
         local refs = self.refs
 
@@ -563,7 +573,7 @@ function Panel.attach(Session)
         end
     end
 
-    function Session:syncSecondWidth(width)
+    function Session.syncSecondWidth(self: LiveSession, width: number)
         local refs = self.refs
 
 		local secondRoot = frame(refs.secondRoot)
@@ -577,7 +587,7 @@ function Panel.attach(Session)
         end
     end
 
-    function Session:queueWidthRefresh(channel)
+    function Session.queueWidthRefresh(self: LiveSession, channel: number?)
         channel = channel == 2 and 2 or 1
 
         if not self.isExpanded then
@@ -652,7 +662,7 @@ function Panel.attach(Session)
         end)
     end
 
-    function Session:queueVisibleWidthRefresh(channel)
+    function Session.queueVisibleWidthRefresh(self: LiveSession, channel: number?)
         channel = channel == 2 and 2 or 1
 
         self:queueWidthRefresh(channel)
@@ -670,15 +680,15 @@ function Panel.attach(Session)
         end)
     end
 
-    function Session:mainHeight()
+    function Session.mainHeight(self: LiveSession)
         return self.config.panel.height + (self.hasOutput and self:historyHeight(1) or 0)
     end
 
-    function Session:secondHeight()
+    function Session.secondHeight(self: LiveSession)
         return self.config.panel.height + (self.hasSecondOutput and self:historyHeight(2) or 0)
     end
 
-    function Session:stackExtra()
+    function Session.stackExtra(self: LiveSession)
         if not self.isExpanded then
             return 0
         end
@@ -698,7 +708,7 @@ function Panel.attach(Session)
         return self.config.panel.height + (self.config.panel.stackGap or 8)
     end
 
-    function Session:addChatWidth(fullWidth)
+    function Session.addChatWidth(self: LiveSession, fullWidth: number?)
         local panel = self.config.panel
 
         if not self.addChatHover then
@@ -710,7 +720,7 @@ function Panel.attach(Session)
         return math.min(fullWidth or hoverWidth, hoverWidth)
     end
 
-    function Session:setAddChatHover(hovering)
+    function Session.setAddChatHover(self: LiveSession, hovering: boolean)
         self.addChatHover = hovering == true
 
         if self.hasSecondChat or not self.isExpanded or not self.hasOutput then
@@ -720,7 +730,7 @@ function Panel.attach(Session)
         Imports.Shape.hover(self)
     end
 
-    function Session:updateShadows()
+    function Session.updateShadows(self: LiveSession)
         if self.isDestroying then
             return
         end
@@ -769,7 +779,7 @@ function Panel.attach(Session)
         end
     end
 
-    function Session:layoutStack(duration, targetWidth)
+    function Session.layoutStack(self: LiveSession, duration: number?, targetWidth: number?)
         Imports.Shape.layout(self, duration, targetWidth)
     end
 end
