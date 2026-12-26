@@ -1,5 +1,12 @@
 # Changelog
 
+## ayoprismatic/konsole 1.0.2
+
+- Enabled strict mode and optimization level 2 across the package and test scripts.
+- Reduced work during fuzzy matching by reusing one row of edit distances and skipping candidates beyond the scoring cutoff. Only the distance calculation uses `@native`.
+- Reused lowercase sort keys when building command suggestions and skipped sorting results already in rank order.
+- Added regression tests for exact distances, scoring cutoffs, ranking ties, shared aliases and quoted suggestions.
+
 ## ayoprismatic/konsole 1.0.1
 
 - Faster suggestion filtering and sorting. Fuzzy matching skips edits that cannot improve a score, and sorting reuses lowercase names.

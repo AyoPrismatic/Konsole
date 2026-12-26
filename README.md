@@ -1,11 +1,11 @@
 > **AI-improved fork.** This is `ayoprismatic/konsole`, a fork of [Konsole](https://github.com/KYRORBLX/Konsole) by KYRORBLX (dullflowerr, driftingAurora).
-> Its changes were made with AI assistance (Claude) and checked against an offline spec with a fake client and server (`test/spec.luau`).
+> Its changes were made with AI assistance (Claude and Codex) and checked against an offline spec with a fake client and server (`test/spec.luau`).
 > It is not affiliated with or endorsed by the upstream author. For the original package, use `kyrorblx/konsole` on Wally.
 >
-> The fork is at 1.0.1 (unpublished). To install the published version, use
+> Install version 1.0.2 of this fork with Wally.
 >
 > ```toml
-> Konsole = "ayoprismatic/konsole@^1.0.0"
+> Konsole = "ayoprismatic/konsole@1.0.2"
 > ```
 >
 > Every change is listed in [CHANGELOG.md](CHANGELOG.md).
@@ -50,7 +50,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Konsole = require(ReplicatedStorage.Packages.Konsole)
 ```
 
-For roblox-ts/npm:
+For the original upstream package on roblox-ts/npm:
 
 ```sh
 npm install @kyrorblx/konsole
@@ -60,11 +60,11 @@ npm install @kyrorblx/konsole
 import Konsole = require("@kyrorblx/konsole");
 ```
 
-For Wally:
+For this fork on Wally:
 
 ```toml
 [dependencies]
-Konsole = "kyrorblx/konsole@0.1.11"
+Konsole = "ayoprismatic/konsole@1.0.2"
 ```
 
 Konsole is shared, but the UI is client-side. The server hosts command execution. The client shows the command bar and forwards server commands through Konsole's remote bridge.
